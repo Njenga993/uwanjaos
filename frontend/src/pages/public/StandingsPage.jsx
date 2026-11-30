@@ -44,9 +44,14 @@ export default function StandingsPage() {
 
   return (
     <section>
-      <div className="page-head">
-        <h1>{data ? `${data.league} - ${data.competition}` : "Standings"}</h1>
-        {data && <p className="muted">Season {data.season}</p>}
+            <div className="page-head">
+        <h1>{data ? data.competition : "Standings"}</h1>
+        {data && (
+          <p className="muted">
+            {data.organisation}
+            {data.season ? ` - Season ${data.season}` : ""}
+          </p>
+        )}
       </div>
 
       <div className="tabs" role="group" aria-label="Table view">

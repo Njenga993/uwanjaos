@@ -1,8 +1,12 @@
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
+
+from organisations.models import OrganisationOwned
 
 
-class AdminUnit(models.Model):
-    """One node in the FKF pyramid: National > Region > County > Sub-County."""
+class AdminUnit(OrganisationOwned):
+    """One node in an organisation's hierarchy, e.g. National > Region > County > Sub-County."""
 
     class Level(models.TextChoices):
         NATIONAL = "national", "National"
@@ -22,18 +26,25 @@ class AdminUnit(models.Model):
     def __str__(self):
         return f"{self.name} ({self.get_level_display()})"
 
+    def clean(self):
+        if self.parent_id and self.parent.organisation_id != self.organisation_id:
+            raise ValidationError("The parent must belong to the same organisation.")
+
     def ancestors(self):
-        """Walk up the tree: parent, grandparent, ... up to National."""
         node = self.parent
         while node is not None:
             yield node
             node = node.parent
 
 
-class League(models.Model):
+class League(OrganisationOwned):
     name = models.CharField(max_length=150)
     admin_unit = models.ForeignKey(
-        AdminUnit, on_delete=models.PROTECT, related_name="leagues"
+        AdminUnit,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="leagues",
     )
 
     def __str__(self):
@@ -54,14 +65,46 @@ class Season(models.Model):
         return f"{self.league.name} {self.name}"
 
 
-class Competition(models.Model):
+class Competition(OrganisationOwned):
+    class Format(models.TextChoices):
+        LEAGUE = "league", "League (round-robin)"
+        CUP = "cup", "Knockout cup"
+        GROUPS_KNOCKOUT = "groups_knockout", "Groups then knockout"
+
     season = models.ForeignKey(
-        Season, on_delete=models.CASCADE, related_name="competitions"
+        Season,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="competitions",
     )
-    name = models.CharField(max_length=150)  # e.g. "Division One"
+    name = models.CharField(max_length=150)
+    format = models.CharField(
+        max_length=20, choices=Format.choices, default=Format.LEAGUE
+    )
+    starts_on = models.DateField(null=True, blank=True)
+    entry_fee_cents = models.PositiveIntegerField(
+        default=0, help_text="Entry fee in cents (KES 500 = 50000). 0 means free."
+    )
+    currency = models.CharField(max_length=3, default="KES")
 
     class Meta:
-        unique_together = ("season", "name")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organisation", "season", "name"],
+                condition=Q(season__isnull=False),
+                name="uniq_competition_name_per_season",
+            ),
+            models.UniqueConstraint(
+                fields=["organisation", "name"],
+                condition=Q(season__isnull=True),
+                name="uniq_competition_name_without_season",
+            ),
+        ]
 
     def __str__(self):
-        return f"{self.name} - {self.season}"
+        return f"{self.name} ({self.organisation.name})"
+
+    def clean(self):
+        if self.season_id and self.season.league.organisation_id != self.organisation_id:
+            raise ValidationError("The season must belong to the same organisation.")

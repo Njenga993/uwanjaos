@@ -4,6 +4,7 @@ from django.test import TestCase
 
 from clubs.models import Club, Team
 from federation.models import AdminUnit, Competition, League, Season
+from organisations.models import Organisation
 
 from .models import Fixture
 from .standings import compute_standings
@@ -11,21 +12,28 @@ from .standings import compute_standings
 
 class StandingsTests(TestCase):
     def setUp(self):
-        unit = AdminUnit.objects.create(
-            name="Test Sub-County", level=AdminUnit.Level.SUB_COUNTY
+        org = Organisation.objects.create(
+            name="Test Org", slug="test-org", kind=Organisation.Kind.FEDERATION
         )
-        league = League.objects.create(name="Test League", admin_unit=unit)
+        unit = AdminUnit.objects.create(
+            organisation=org, name="Test Sub-County", level=AdminUnit.Level.SUB_COUNTY
+        )
+        league = League.objects.create(
+            organisation=org, name="Test League", admin_unit=unit
+        )
         season = Season.objects.create(
             league=league,
             name="2026",
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 1),
         )
-        self.competition = Competition.objects.create(season=season, name="Test Division")
+        self.competition = Competition.objects.create(
+            organisation=org, season=season, name="Test Division"
+        )
 
         self.teams = {}
         for name in "ABC":
-            club = Club.objects.create(name=f"Club {name}", admin_unit=unit)
+            club = Club.objects.create(name=f"Club {name}")
             self.teams[name] = Team.objects.create(
                 club=club,
                 competition=self.competition,

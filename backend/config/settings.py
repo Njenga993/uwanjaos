@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'corsheaders',
 
     'core',
+    'organisations',
     'accounts',
     'federation',
     'clubs',

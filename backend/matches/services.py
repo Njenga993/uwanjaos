@@ -49,6 +49,10 @@ def generate_fixtures(competition, first_matchday, double_round=True):
             competition=competition, status=Team.Status.APPROVED
         ).select_related("club").order_by("id")
     )
+
+    if competition.format != competition.Format.LEAGUE:
+           raise ValueError("Only league-format competitions can be generated for now.")
+    
     if len(teams) < 2:
         raise ValueError("Need at least 2 approved teams to generate fixtures.")
 

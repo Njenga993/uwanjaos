@@ -26,7 +26,8 @@ class StandingsView(APIView):
 
     def get(self, request, competition_id):
         competition = get_object_or_404(
-            Competition.objects.select_related("season__league"), pk=competition_id
+            Competition.objects.select_related("organisation", "season__league"),
+            pk=competition_id,
         )
         view = request.query_params.get("view", "overall")
         if view not in VIEWS:
@@ -34,11 +35,13 @@ class StandingsView(APIView):
                 {"detail": f"view must be one of: {', '.join(VIEWS)}"}, status=400
             )
 
+        season = competition.season
         return Response(
             {
+                "organisation": competition.organisation.name,
                 "competition": competition.name,
-                "season": competition.season.name,
-                "league": competition.season.league.name,
+                "season": season.name if season else None,
+                "league": season.league.name if season else None,
                 "view": view,
                 "standings": compute_standings(competition, view),
             }

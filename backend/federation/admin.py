@@ -9,13 +9,21 @@ from .models import AdminUnit, Competition, League, Season
 
 @admin.register(Competition)
 class CompetitionAdmin(admin.ModelAdmin):
-    list_display = ("name", "season")
+    list_display = ("name", "organisation", "format", "starts_on", "entry_fee_cents")
+    list_filter = ("organisation", "format")
     actions = ["generate_fixtures_action"]
 
     @admin.action(description="Generate fixtures (double round-robin)")
     def generate_fixtures_action(self, request, queryset):
         for competition in queryset:
-            start = competition.season.start_date
+            start = competition.starts_on
+            if start is None:
+                self.message_user(
+                    request,
+                    f"{competition}: set a start date first.",
+                    level=messages.ERROR,
+                )
+                continue
             # move forward to the next Saturday (weekday 5), or stay if already one
             first_saturday = start + timedelta(days=(5 - start.weekday()) % 7)
             try:
@@ -32,6 +40,16 @@ class CompetitionAdmin(admin.ModelAdmin):
                 )
 
 
-admin.site.register(AdminUnit)
-admin.site.register(League)
+@admin.register(AdminUnit)
+class AdminUnitAdmin(admin.ModelAdmin):
+    list_display = ("name", "level", "parent", "organisation")
+    list_filter = ("organisation", "level")
+
+
+@admin.register(League)
+class LeagueAdmin(admin.ModelAdmin):
+    list_display = ("name", "organisation", "admin_unit")
+    list_filter = ("organisation",)
+
+
 admin.site.register(Season)

@@ -2,22 +2,25 @@ from django.db import models
 
 
 class Club(models.Model):
-    name = models.CharField(max_length=150, unique=True)
-    admin_unit = models.ForeignKey(
-        "federation.AdminUnit",
-        on_delete=models.PROTECT,
-        related_name="clubs",
-        help_text="Where the club is based (usually a sub-county).",
-    )
+    """Global: one club can enter competitions run by many organisations."""
+
+    name = models.CharField(max_length=150)
+    county = models.CharField(max_length=80, blank=True)
     home_venue = models.CharField(max_length=150, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["name", "county"], name="uniq_club_name_per_county"),
+        ]
 
     def __str__(self):
         return self.name
 
 
 class Team(models.Model):
-    """A club's entry into one competition."""
+    """A club's entry into one competition. Tenant is competition.organisation."""
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending approval"
