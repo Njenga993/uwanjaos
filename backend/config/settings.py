@@ -39,6 +39,9 @@ INSTALLED_APPS = [
     # Third party
     'rest_framework',
     'corsheaders',
+     'allauth',
+    'allauth.account',
+    'allauth.headless',
 
     'core',
     'organisations',
@@ -57,6 +60,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -111,6 +115,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 10},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -153,4 +158,53 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+
+# ---------------------------------------------------------------
+# Authentication (django-allauth headless, session cookies)
+# ---------------------------------------------------------------
+
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',  # admin login
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',  # reads older hashes
+]
+
+# Email is the login. No usernames anywhere.
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*']
+ACCOUNT_EMAIL_VERIFICATION = 'mandatory'  # cannot log in until verified
+
+# Fully API-driven: allauth's own HTML pages are switched off.
+HEADLESS_ONLY = True
+HEADLESS_CLIENTS = ('browser',)
+
+# Links inside verification and reset emails point at the React app.
+FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
+HEADLESS_FRONTEND_URLS = {
+    'account_confirm_email': f'{FRONTEND_URL}/account/verify-email/{{key}}',
+    'account_reset_password': f'{FRONTEND_URL}/account/password/reset',
+    'account_reset_password_from_key': f'{FRONTEND_URL}/account/password/reset/key/{{key}}',
+    'account_signup': f'{FRONTEND_URL}/account/signup',
+}
+
+# Cookies and CSRF
+CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
+SESSION_COOKIE_SECURE = not DEBUG   # HTTPS-only outside development
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SAMESITE = 'Lax'
+
+DEFAULT_FROM_EMAIL = 'UwanjaOS <no-reply@uwanjaos.local>'
+
+REST_FRAMEWORK = {
+    # Session only. Basic auth is off.
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
 }
