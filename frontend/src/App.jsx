@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { Navigate, Route, Routes } from "react-router-dom";
+
+import PublicLayout from "./layouts/PublicLayout";
+import StandingsPage from "./pages/public/StandingsPage";
 
 export default function App() {
-  const [status, setStatus] = useState("checking...");
-
-  useEffect(() => {
-    axios
-      .get("http://localhost:8000/api/health/")
-      .then((res) => setStatus(res.data.status))
-      .catch(() => setStatus("backend unreachable"));
-  }, []);
-
-  return <h1>UwanjaOS API: {status}</h1>;
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route
+          index
+          element={<Navigate to="/competitions/1/standings" replace />}
+        />
+        <Route
+          path="competitions/:competitionId/standings"
+          element={<StandingsPage />}
+        />
+      </Route>
+    </Routes>
+  );
 }
