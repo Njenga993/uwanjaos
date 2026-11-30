@@ -1,11 +1,25 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import { RequireAuth, RequireWorkspace } from "./auth/RequireAuth";
+import AuthLayout from "./layouts/AuthLayout";
+import PortalLayout from "./layouts/PortalLayout";
 import PublicLayout from "./layouts/PublicLayout";
+import CheckEmailPage from "./pages/auth/CheckEmailPage";
+import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
+import LoginPage from "./pages/auth/LoginPage";
+import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import SignupPage from "./pages/auth/SignupPage";
+import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
+import NotFound from "./pages/NotFound";
+import OrganiserHome from "./pages/portal/OrganiserHome";
+import PortalHome from "./pages/portal/PortalHome";
+import TeamHome from "./pages/portal/TeamHome";
 import StandingsPage from "./pages/public/StandingsPage";
 
 export default function App() {
   return (
     <Routes>
+      {/* Public area: no login needed */}
       <Route element={<PublicLayout />}>
         <Route
           index
@@ -16,6 +30,34 @@ export default function App() {
           element={<StandingsPage />}
         />
       </Route>
+
+      {/* Account pages. These paths match the links in allauth's emails. */}
+      <Route path="account" element={<AuthLayout />}>
+        <Route path="login" element={<LoginPage />} />
+        <Route path="signup" element={<SignupPage />} />
+        <Route path="check-email" element={<CheckEmailPage />} />
+        <Route path="verify-email/:key" element={<VerifyEmailPage />} />
+        <Route path="password/reset" element={<ForgotPasswordPage />} />
+        <Route path="password/reset/key/:key" element={<ResetPasswordPage />} />
+      </Route>
+
+      {/* Portal: logged in, one area per kind of workspace */}
+      <Route path="portal" element={<RequireAuth />}>
+        <Route element={<PortalLayout />}>
+          <Route index element={<PortalHome />} />
+          <Route path="team/:clubId" element={<RequireWorkspace kind="team" />}>
+            <Route index element={<TeamHome />} />
+          </Route>
+          <Route
+            path="org/:orgSlug"
+            element={<RequireWorkspace kind="organiser" />}
+          >
+            <Route index element={<OrganiserHome />} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
