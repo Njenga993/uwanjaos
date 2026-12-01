@@ -5,6 +5,14 @@ from accounts.views import MeView
 from core.views import csrf, health
 from matches.views import FixtureListView, StandingsView
 from organisations.views import OrganisationDetailView
+from federation.organiser_views import (
+    CompetitionManageView,
+    FixtureResultView,
+    GenerateFixturesView,
+    OrganisationCompetitionsView,
+    OrganisationSeasonsView,
+    TeamReviewView,
+)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -20,6 +28,12 @@ urlpatterns = [
         StandingsView.as_view(),
     ),
     path("api/organisations/<slug:slug>/", OrganisationDetailView.as_view()),
+        path("api/organisations/<slug:slug>/competitions/", OrganisationCompetitionsView.as_view()),
+    path("api/organisations/<slug:slug>/seasons/", OrganisationSeasonsView.as_view()),
+    path("api/manage/competitions/<int:pk>/", CompetitionManageView.as_view()),
+    path("api/manage/competitions/<int:pk>/generate-fixtures/", GenerateFixturesView.as_view()),
+    path("api/manage/teams/<int:pk>/review/", TeamReviewView.as_view()),
+    path("api/manage/fixtures/<int:pk>/result/", FixtureResultView.as_view()),
     path("accounts/", include("allauth.urls")),
     path("_allauth/", include("allauth.headless.urls")),
 ]

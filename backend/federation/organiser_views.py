@@ -1,0 +1,391 @@
+"""
+Organiser API: create and run competitions.
+
+Every view does the same three things:
+  1. find the thing,
+  2. ask accounts.permissions what THIS user may do to it,
+  3. answer 404 (no access at all, so existence is not revealed),
+     403 (can see it, may not do this), or go ahead.
+"""
+
+from datetime import timedelta
+
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from rest_framework import serializers, status
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from accounts.permissions import (
+    COMPETITION_MANAGE,
+    ENTRY_REVIEW,
+    RESULT_ENTER,
+    Authority,
+)
+from clubs.models import Team
+from matches.models import Fixture
+from matches.serializers import FixtureSerializer
+from matches.services import generate_fixtures
+from organisations.models import Organisation
+
+from .models import Competition, Season
+
+MAX_FEE_CENTS = 100_000_000  # KES 1,000,000
+COMPETITION_RELATED = ("organisation", "season__league__admin_unit")
+
+
+# ---- helpers -----------------------------------------------------------
+def member_organisation(authority, slug):
+    organisation = get_object_or_404(Organisation, slug=slug, is_active=True)
+    if not authority.is_member_of(organisation):
+        raise Http404
+    return organisation
+
+
+def require(authority, target, action=None):
+    """Return the user's actions on `target`; 404 if none, 403 if `action` is missing."""
+    actions = authority.actions_over(target)
+    if not actions:
+        raise Http404
+    if action is not None and action not in actions:
+        raise PermissionDenied("Your role does not allow this.")
+    return actions
+
+
+def error(message, code=status.HTTP_400_BAD_REQUEST):
+    return Response({"detail": message}, status=code)
+
+
+def competition_summary(competition, actions):
+    season = competition.season
+    league = season.league if season else None
+    unit = league.admin_unit if league else None
+    return {
+        "id": competition.id,
+        "name": competition.name,
+        "format": competition.format,
+        "format_label": competition.get_format_display(),
+        "starts_on": competition.starts_on,
+        "entry_fee_cents": competition.entry_fee_cents,
+        "currency": competition.currency,
+        "season": {"id": season.id, "name": season.name} if season else None,
+        "league": {"id": league.id, "name": league.name} if league else None,
+        "admin_unit": (
+            {"id": unit.id, "name": unit.name, "level": unit.level} if unit else None
+        ),
+        "can": sorted(actions),
+    }
+
+
+# ---- input validation ----------------------------------------------------
+class CompetitionCreateInput(serializers.Serializer):
+    name = serializers.CharField(max_length=150)
+    format = serializers.ChoiceField(
+        choices=Competition.Format.choices, default=Competition.Format.LEAGUE
+    )
+    season = serializers.PrimaryKeyRelatedField(
+        queryset=Season.objects.none(), allow_null=True, required=False
+    )
+    starts_on = serializers.DateField(allow_null=True, required=False)
+    entry_fee_cents = serializers.IntegerField(
+        min_value=0, max_value=MAX_FEE_CENTS, default=0
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        organisation = self.context["organisation"]
+        # Only this organisation's seasons are even visible to the field.
+        self.fields["season"].queryset = Season.objects.filter(
+            league__organisation=organisation
+        ).select_related("league__admin_unit")
+
+
+class CompetitionUpdateInput(serializers.Serializer):
+    name = serializers.CharField(max_length=150, required=False)
+    starts_on = serializers.DateField(allow_null=True, required=False)
+    entry_fee_cents = serializers.IntegerField(
+        min_value=0, max_value=MAX_FEE_CENTS, required=False
+    )
+
+
+class ResultInput(serializers.Serializer):
+    home_goals = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
+    away_goals = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
+
+    def validate(self, attrs):
+        if (attrs["home_goals"] is None) != (attrs["away_goals"] is None):
+            raise serializers.ValidationError("Enter both scores, or clear both.")
+        return attrs
+
+
+# ---- views ---------------------------------------------------------------
+class OrganisationCompetitionsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, slug):
+        authority = Authority(request.user)
+        organisation = member_organisation(authority, slug)
+
+        competitions = (
+            Competition.objects.filter(organisation=organisation)
+            .select_related(*COMPETITION_RELATED)
+            .annotate(
+                approved_count=Count("teams", filter=Q(teams__status="approved"), distinct=True),
+                pending_count=Count("teams", filter=Q(teams__status="pending"), distinct=True),
+                fixture_count=Count("fixtures", distinct=True),
+            )
+            .order_by("-starts_on", "name")
+        )
+
+        results = []
+        for competition in competitions:
+            actions = authority.actions_over(competition)
+            if not actions:
+                continue  # outside this user's part of the organisation
+            summary = competition_summary(competition, actions)
+            summary["approved_teams"] = competition.approved_count
+            summary["pending_teams"] = competition.pending_count
+            summary["fixtures"] = competition.fixture_count
+            results.append(summary)
+        return Response(results)
+
+    def post(self, request, slug):
+        authority = Authority(request.user)
+        organisation = member_organisation(authority, slug)
+
+        serializer = CompetitionCreateInput(
+            data=request.data, context={"organisation": organisation}
+        )
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        season = data.get("season")
+
+        candidate = Competition(
+            organisation=organisation,
+            season=season,
+            name=data["name"],
+            format=data["format"],
+            starts_on=data.get("starts_on"),
+            entry_fee_cents=data["entry_fee_cents"],
+        )
+        if not authority.can_over(COMPETITION_MANAGE, candidate):
+            raise PermissionDenied("Your role does not allow creating competitions here.")
+
+        if Competition.objects.filter(
+            organisation=organisation, season=season, name=candidate.name
+        ).exists():
+            return error("A competition with this name already exists in that season.")
+
+        try:
+            with transaction.atomic():
+                candidate.save()
+        except IntegrityError:
+            return error("A competition with this name already exists in that season.")
+
+        competition = Competition.objects.select_related(*COMPETITION_RELATED).get(
+            pk=candidate.pk
+        )
+        return Response(
+            competition_summary(competition, authority.actions_over(competition)),
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganisationSeasonsView(APIView):
+    """Where may this user create competitions? Feeds the 'new competition' form."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, slug):
+        authority = Authority(request.user)
+        organisation = member_organisation(authority, slug)
+
+        seasons = Season.objects.filter(league__organisation=organisation).select_related(
+            "league__admin_unit"
+        ).order_by("-start_date", "league__name")
+
+        allowed = []
+        for season in seasons:
+            unit = season.league.admin_unit
+            if authority.can(COMPETITION_MANAGE, organisation, unit):
+                allowed.append(
+                    {
+                        "id": season.id,
+                        "name": season.name,
+                        "league": season.league.name,
+                        "admin_unit": unit.name if unit else None,
+                    }
+                )
+        return Response(
+            {
+                "seasons": allowed,
+                "allow_no_season": authority.can(COMPETITION_MANAGE, organisation, None),
+            }
+        )
+
+
+class CompetitionManageView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _load(self, pk):
+        return get_object_or_404(
+            Competition.objects.select_related(*COMPETITION_RELATED), pk=pk
+        )
+
+    def get(self, request, pk):
+        authority = Authority(request.user)
+        competition = self._load(pk)
+        actions = require(authority, competition)
+
+        teams = competition.teams.select_related("club").order_by("club__name")
+        body = competition_summary(competition, actions)
+        body["organisation"] = {
+            "slug": competition.organisation.slug,
+            "name": competition.organisation.name,
+        }
+        body["teams"] = [
+            {
+                "id": t.id,
+                "club": {"id": t.club_id, "name": t.club.name, "county": t.club.county},
+                "status": t.status,
+                "status_label": t.get_status_display(),
+            }
+            for t in teams
+        ]
+        body["fixture_count"] = competition.fixtures.count()
+        body["played_count"] = competition.fixtures.filter(status="played").count()
+        return Response(body)
+
+    def patch(self, request, pk):
+        authority = Authority(request.user)
+        competition = self._load(pk)
+        actions = require(authority, competition, COMPETITION_MANAGE)
+
+        locked = {"season", "format", "organisation"} & set(request.data)
+        if locked:
+            return Response(
+                {name: ["This cannot be changed after creation."] for name in locked},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = CompetitionUpdateInput(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        new_fee = data.get("entry_fee_cents")
+        if (
+            new_fee is not None
+            and new_fee != competition.entry_fee_cents
+            and competition.teams.exists()
+        ):
+            return error(
+                "The entry fee cannot change once clubs have entered.",
+                status.HTTP_409_CONFLICT,
+            )
+
+        new_name = data.get("name")
+        if new_name is not None and new_name != competition.name:
+            clash = (
+                Competition.objects.filter(
+                    organisation=competition.organisation,
+                    season=competition.season,
+                    name=new_name,
+                )
+                .exclude(pk=competition.pk)
+                .exists()
+            )
+            if clash:
+                return error("A competition with this name already exists in that season.")
+
+        for field, value in data.items():
+            setattr(competition, field, value)
+        competition.save(update_fields=list(data) or None)
+        return Response(competition_summary(competition, actions))
+
+
+class TeamReviewView(APIView):
+    """Approve or reject a club's entry into a competition."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        authority = Authority(request.user)
+        team = get_object_or_404(
+            Team.objects.select_related(
+                "club",
+                "competition__organisation",
+                "competition__season__league__admin_unit",
+            ),
+            pk=pk,
+        )
+        require(authority, team, ENTRY_REVIEW)
+
+        new_status = request.data.get("status")
+        if new_status not in (Team.Status.APPROVED, Team.Status.REJECTED):
+            return error("Status must be 'approved' or 'rejected'.")
+        if team.competition.fixtures.exists():
+            return error(
+                "Fixtures have been generated, so entries can no longer change.",
+                status.HTTP_409_CONFLICT,
+            )
+
+        team.status = new_status
+        team.save(update_fields=["status"])
+        return Response(
+            {"id": team.id, "status": team.status, "status_label": team.get_status_display()}
+        )
+
+
+class GenerateFixturesView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        authority = Authority(request.user)
+        competition = get_object_or_404(
+            Competition.objects.select_related(*COMPETITION_RELATED), pk=pk
+        )
+        require(authority, competition, COMPETITION_MANAGE)
+
+        if competition.fixtures.exists():
+            return error("This competition already has fixtures.", status.HTTP_409_CONFLICT)
+        if competition.starts_on is None:
+            return error("Set a start date first.")
+
+        # First round on the first Saturday on or after the start date.
+        start = competition.starts_on
+        first_saturday = start + timedelta(days=(5 - start.weekday()) % 7)
+        try:
+            created = generate_fixtures(competition, first_saturday)
+        except ValueError as problem:
+            return error(str(problem))
+        return Response({"created": created}, status=status.HTTP_201_CREATED)
+
+
+class FixtureResultView(APIView):
+    """Record, correct or clear a match result."""
+
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        authority = Authority(request.user)
+        fixture = get_object_or_404(
+            Fixture.objects.select_related(
+                "home_team__club",
+                "away_team__club",
+                "competition__organisation",
+                "competition__season__league__admin_unit",
+            ),
+            pk=pk,
+        )
+        require(authority, fixture, RESULT_ENTER)
+
+        serializer = ResultInput(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fixture.home_goals = serializer.validated_data["home_goals"]
+        fixture.away_goals = serializer.validated_data["away_goals"]
+        fixture.save()  # status follows the score
+        return Response(FixtureSerializer(fixture).data)

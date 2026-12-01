@@ -250,3 +250,16 @@ class AssignRoleTests(PermissionTestCase):
         owner = Authority(self.grant("o3@x.test", Role.ORG_OWNER, organisation=self.fkf))
         self.assertFalse(owner.can_assign_role(Role.COACH))
         self.assertFalse(owner.can_assign_role(Role.COACH, organisation=self.fkf, club=self.club_a))
+
+class ActionsOverTests(PermissionTestCase):
+    def test_actions_over_reports_what_the_user_may_do_there(self):
+        user = self.grant("ao@x.test", Role.COUNTY_ADMIN, organisation=self.fkf, admin_unit=self.nakuru)
+        authority = Authority(user)
+        self.assertEqual(authority.actions_over(self.gilgil_cup), set(ROLE_ACTIONS[Role.COUNTY_ADMIN]))
+        self.assertEqual(authority.actions_over(self.mombasa_cup), set())
+        self.assertEqual(authority.actions_over(self.national_cup), set())
+
+    def test_actions_over_a_club(self):
+        coach = Authority(self.grant("ao2@x.test", Role.COACH, club=self.club_a))
+        self.assertEqual(coach.actions_over(self.club_a), {SQUAD_MANAGE})
+        self.assertEqual(coach.actions_over(self.club_b), set())        

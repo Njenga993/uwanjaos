@@ -1,0 +1,79 @@
+import { useState } from "react";
+
+import { reviewTeam } from "../../api/organiser";
+import { ErrorList } from "../../components/Alerts";
+import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
+
+export default function EntriesTable({ teams, canReview, locked, onChanged }) {
+  const [busyId, setBusyId] = useState(null);
+  const [errors, setErrors] = useState([]);
+
+  async function review(teamId, status) {
+    setBusyId(teamId);
+    setErrors([]);
+    try {
+      const res = await reviewTeam(teamId, status);
+      if (res.status === 200) onChanged();
+      else setErrors(errorMessages(res));
+    } catch {
+      setErrors([NETWORK_MESSAGE]);
+    }
+    setBusyId(null);
+  }
+
+  return (
+    <div className="panel">
+      <h2>Club entries</h2>
+      <ErrorList messages={errors} />
+      {locked && canReview && (
+        <p className="hint">Fixtures exist, so entries can no longer change.</p>
+      )}
+
+      {teams.length === 0 ? (
+        <p className="muted">No clubs have entered yet.</p>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Club</th>
+              <th>County</th>
+              <th>Status</th>
+              {canReview && <th aria-label="Actions" />}
+            </tr>
+          </thead>
+          <tbody>
+            {teams.map((t) => (
+              <tr key={t.id}>
+                <td>{t.club.name}</td>
+                <td>{t.club.county || "-"}</td>
+                <td>
+                  <span className={`chip ${t.status === "pending" ? "warn" : t.status === "rejected" ? "bad" : ""}`}>
+                    {t.status_label}
+                  </span>
+                </td>
+                {canReview && (
+                  <td className="actions">
+                    <button
+                      className="btn small"
+                      disabled={locked || busyId === t.id || t.status === "approved"}
+                      onClick={() => review(t.id, "approved")}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      className="btn small secondary"
+                      disabled={locked || busyId === t.id || t.status === "rejected"}
+                      onClick={() => review(t.id, "rejected")}
+                    >
+                      Reject
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

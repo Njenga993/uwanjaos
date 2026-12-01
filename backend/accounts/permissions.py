@@ -179,6 +179,23 @@ class Authority:
         organisation, admin_unit = scope_of(target)
         return self.can(action, organisation, admin_unit)
 
+    
+    def actions_over(self, target):
+        """Every action this user may take on `target` (empty set = no access at all)."""
+        if target._meta.label_lower == "clubs.club":
+            actions = set()
+            for m in self._memberships:
+                if m.club_id == target.id:
+                    actions |= ROLE_ACTIONS.get(m.role, frozenset())
+            return actions
+        organisation, admin_unit = scope_of(target)
+        actions = set()
+        for m in self._live_org_memberships(organisation):
+            if self._covers(m, organisation, admin_unit):
+                actions |= ROLE_ACTIONS[m.role]
+        return actions
+
+    
     # -- handing out roles -------------------------------------------------
     @staticmethod
     def _outranks(holder_role, target_role):

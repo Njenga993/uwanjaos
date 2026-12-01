@@ -1,63 +1,104 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { listCompetitions } from "../../api/organiser";
 import { fetchOrganisation } from "../../api/organisations";
 import NoAccess from "../../components/NoAccess";
-
-const ACTION_LABELS = {
-  "competition.manage": "Create and manage competitions, fees and fixtures",
-  "entry.review": "Approve or reject team entries",
-  "result.enter": "Enter match results",
-  "member.manage": "Give people roles",
-};
+import { formatDate, formatFee } from "../../utils/format";
+import NewCompetitionForm from "./NewCompetitionForm";
 
 export default function OrganiserHome() {
   const { orgSlug } = useParams();
-  // "loading" | "ready" | "denied" | "error"
-  const [state, setState] = useState({ phase: "loading", org: null });
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    let ignore = false;
-    setState({ phase: "loading", org: null });
-    fetchOrganisation(orgSlug)
-      .then((res) => {
-        if (ignore) return;
-        if (res.status === 200) setState({ phase: "ready", org: res.data });
-        else setState({ phase: "denied", org: null });
-      })
-      .catch(() => !ignore && setState({ phase: "error", org: null }));
-    return () => {
-      ignore = true;
-    };
+  // "loading" | "ready" | "denied" | "error"
+  const [phase, setPhase] = useState("loading");
+  const [org, setOrg] = useState(null);
+  const [competitions, setCompetitions] = useState([]);
+  const [creating, setCreating] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [orgRes, compRes] = await Promise.all([
+        fetchOrganisation(orgSlug),
+        listCompetitions(orgSlug),
+      ]);
+      if (orgRes.status !== 200) return setPhase("denied");
+      setOrg(orgRes.data);
+      setCompetitions(compRes.status === 200 ? compRes.data : []);
+      setPhase("ready");
+    } catch {
+      setPhase("error");
+    }
   }, [orgSlug]);
 
-  if (state.phase === "loading") return <p className="muted">Loading...</p>;
-  if (state.phase === "denied") return <NoAccess />;
-  if (state.phase === "error")
-    return <p className="notice error">Could not reach the server.</p>;
+  useEffect(() => {
+    setPhase("loading");
+    load();
+  }, [load]);
 
-  const { org } = state;
+  if (phase === "loading") return <p className="muted">Loading...</p>;
+  if (phase === "denied") return <NoAccess />;
+  if (phase === "error") return <p className="notice error">Could not reach the server.</p>;
+
+  const canCreate = org.actions.includes("competition.manage");
+
   return (
     <section>
       <p className="workspace-kind">Organiser portal</p>
       <h1>{org.name}</h1>
+      <p className="muted">
+        {org.scopes
+          .map((s) => (s.admin_unit ? `${s.role_label} for ${s.admin_unit.name}` : s.role_label))
+          .join(" | ")}
+      </p>
 
-      <h2>Your roles</h2>
-      <ul>
-        {org.scopes.map((s, i) => (
-          <li key={i}>
-            {s.role_label}
-            {s.admin_unit ? ` for ${s.admin_unit.name}` : " (whole organisation)"}
-          </li>
-        ))}
-      </ul>
+      <div className="section-head">
+        <h2>Competitions</h2>
+        {canCreate && !creating && (
+          <button className="btn" onClick={() => setCreating(true)}>
+            New competition
+          </button>
+        )}
+      </div>
 
-      <h2>What you can do</h2>
-      <ul>
-        {org.actions.map((a) => (
-          <li key={a}>{ACTION_LABELS[a] ?? a}</li>
-        ))}
-      </ul>
+      {creating && (
+        <NewCompetitionForm
+          slug={orgSlug}
+          onCancel={() => setCreating(false)}
+          onCreated={(created) => navigate(`/portal/org/${orgSlug}/competitions/${created.id}`)}
+        />
+      )}
+
+      {competitions.length === 0 ? (
+        <p className="muted">
+          {canCreate
+            ? "No competitions yet. Create your first one."
+            : "There are no competitions in your area yet."}
+        </p>
+      ) : (
+        <ul className="competition-list">
+          {competitions.map((c) => (
+            <li key={c.id}>
+              <Link to={`/portal/org/${orgSlug}/competitions/${c.id}`} className="competition-card">
+                <strong>{c.name}</strong>
+                <span className="muted">
+                  {[c.league?.name, c.season?.name].filter(Boolean).join(" - ") ||
+                    "Organisation level"}
+                </span>
+                <span className="muted">
+                  Starts {formatDate(c.starts_on)} | Entry: {formatFee(c.entry_fee_cents, c.currency)}
+                </span>
+                <span className="chips">
+                  <span className="chip">{c.approved_teams} approved</span>
+                  {c.pending_teams > 0 && <span className="chip warn">{c.pending_teams} pending</span>}
+                  <span className="chip">{c.fixtures} fixtures</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

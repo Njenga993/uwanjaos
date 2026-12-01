@@ -15,6 +15,7 @@ import OrganiserHome from "./pages/portal/OrganiserHome";
 import PortalHome from "./pages/portal/PortalHome";
 import TeamHome from "./pages/portal/TeamHome";
 import StandingsPage from "./pages/public/StandingsPage";
+import CompetitionManagePage from "./pages/portal/CompetitionManagePage";
 
 export default function App() {
   return (
@@ -48,11 +49,15 @@ export default function App() {
           <Route path="team/:clubId" element={<RequireWorkspace kind="team" />}>
             <Route index element={<TeamHome />} />
           </Route>
-          <Route
+                    <Route
             path="org/:orgSlug"
             element={<RequireWorkspace kind="organiser" />}
           >
             <Route index element={<OrganiserHome />} />
+            <Route
+              path="competitions/:competitionId"
+              element={<CompetitionManagePage />}
+            />
           </Route>
         </Route>
       </Route>

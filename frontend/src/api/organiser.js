@@ -1,0 +1,31 @@
+import { api } from "./client";
+
+// 4xx answers are normal outcomes here (permission denied, validation), so
+// axios must not throw on them. Only 5xx and network failures throw.
+const loose = { validateStatus: (status) => status < 500 };
+
+export const listCompetitions = (slug) =>
+  api.get(`/api/organisations/${slug}/competitions/`, loose);
+export const getSeasons = (slug) =>
+  api.get(`/api/organisations/${slug}/seasons/`, loose);
+export const createCompetition = (slug, body) =>
+  api.post(`/api/organisations/${slug}/competitions/`, body, loose);
+
+export const getCompetition = (id) => api.get(`/api/manage/competitions/${id}/`, loose);
+export const updateCompetition = (id, body) =>
+  api.patch(`/api/manage/competitions/${id}/`, body, loose);
+export const generateFixtures = (id) =>
+  api.post(`/api/manage/competitions/${id}/generate-fixtures/`, {}, loose);
+
+export const reviewTeam = (teamId, status) =>
+  api.post(`/api/manage/teams/${teamId}/review/`, { status }, loose);
+
+// Fixtures are public, so the public endpoint is reused for listing.
+export const getFixtures = (competitionId) =>
+  api.get(`/api/competitions/${competitionId}/fixtures/`, loose);
+export const saveResult = (fixtureId, homeGoals, awayGoals) =>
+  api.patch(
+    `/api/manage/fixtures/${fixtureId}/result/`,
+    { home_goals: homeGoals, away_goals: awayGoals },
+    loose
+  );
