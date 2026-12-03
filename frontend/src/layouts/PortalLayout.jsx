@@ -21,6 +21,7 @@ export default function PortalLayout() {
           <span className="tagline">Portal</span>
 
           <nav className="nav" aria-label="Portal">
+            <Link to="/portal/register-club">Register a club</Link>
             <Link to="/">Public site</Link>
             <span className="nav-user">{user.email}</span>
             <button className="link-button" onClick={onLogout}>

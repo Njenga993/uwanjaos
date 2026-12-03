@@ -323,3 +323,37 @@ class ResultEntryTests(OrganiserApiCase):
         self.assertIn(anonymous.status_code, (401, 403))
         self.fixture.refresh_from_db()
         self.assertIsNone(self.fixture.home_goals)
+
+
+class EntriesOpenAndFeeRuleTests(OrganiserApiCase):
+    list_url = "/api/organisations/fkf-kenya/competitions/"
+
+    def test_entries_can_be_opened_at_creation_and_toggled_later(self):
+        owner = self.owner()
+        created = self.call("post", self.list_url, owner, {"name": "Open Cup", "entries_open": True})
+        self.assertEqual(created.status_code, 201, created.content)
+        self.assertTrue(created.json()["entries_open"])
+        competition_id = created.json()["id"]
+        closed = self.call("patch", f"/api/manage/competitions/{competition_id}/", owner, {"entries_open": False})
+        self.assertEqual(closed.status_code, 200)
+        self.assertFalse(closed.json()["entries_open"])
+
+    def test_entries_are_closed_by_default(self):
+        created = self.call("post", self.list_url, self.owner(), {"name": "Quiet Cup"})
+        self.assertFalse(created.json()["entries_open"])
+
+    def test_fee_must_be_whole_shillings(self):
+        owner = self.owner()
+        bad = self.call("post", self.list_url, owner, {"name": "Cents Cup", "entry_fee_cents": 50050})
+        self.assertEqual(bad.status_code, 400)
+        good = self.call("post", self.list_url, owner, {"name": "Shillings Cup", "entry_fee_cents": 50000})
+        self.assertEqual(good.status_code, 201)
+        empty = Competition.objects.create(organisation=self.fkf, name="Empty Cup")
+        patch = self.call("patch", f"/api/manage/competitions/{empty.id}/", owner, {"entry_fee_cents": 12345})
+        self.assertEqual(patch.status_code, 400)
+
+    def test_organiser_sees_whether_a_club_is_verified(self):
+        Club.objects.filter(pk=self.club_a.pk).update(is_verified=True)
+        body = self.call("get", f"/api/manage/competitions/{self.gilgil_cup.id}/", self.owner()).json()
+        flags = {t["club"]["name"]: t["club"]["is_verified"] for t in body["teams"]}
+        self.assertEqual(flags, {"Gilgil Town FC": True, "Naivasha United": False})

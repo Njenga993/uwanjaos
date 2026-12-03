@@ -7,11 +7,12 @@ export function formatFee(cents, currency = "KES") {
   })}`;
 }
 
-// "500" or "500.50" -> 50000 or 50050. Returns NaN if it is not a valid amount.
+// "500" -> 50000. M-Pesa only takes whole shillings, so decimals are invalid.
+// Returns NaN if it is not a valid amount.
 export function centsFromKes(text) {
   const clean = String(text).trim().replace(/,/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return NaN;
-  return Math.round(Number(clean) * 100);
+  if (!/^\d+$/.test(clean)) return NaN;
+  return Number(clean) * 100;
 }
 
 export function kesFromCents(cents) {

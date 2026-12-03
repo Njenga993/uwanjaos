@@ -9,7 +9,7 @@ from .models import AdminUnit, Competition, League, Season
 
 @admin.register(Competition)
 class CompetitionAdmin(admin.ModelAdmin):
-    list_display = ("name", "organisation", "format", "starts_on", "entry_fee_cents")
+    list_display = ("name", "organisation", "format", "starts_on", "entry_fee_cents", "entries_open")
     list_filter = ("organisation", "format")
     actions = ["generate_fixtures_action"]
 

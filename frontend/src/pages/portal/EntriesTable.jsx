@@ -44,7 +44,10 @@ export default function EntriesTable({ teams, canReview, locked, onChanged }) {
           <tbody>
             {teams.map((t) => (
               <tr key={t.id}>
-                <td>{t.club.name}</td>
+                                <td>
+                  {t.club.name}
+                  {!t.club.is_verified && <span className="chip warn spaced">Unverified</span>}
+                </td>
                 <td>{t.club.county || "-"}</td>
                 <td>
                   <span className={`chip ${t.status === "pending" ? "warn" : t.status === "rejected" ? "bad" : ""}`}>

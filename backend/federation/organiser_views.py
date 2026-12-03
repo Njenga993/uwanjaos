@@ -56,6 +56,13 @@ def require(authority, target, action=None):
     return actions
 
 
+def validate_whole_shillings(value):
+    if value % 100:
+        raise serializers.ValidationError(
+            "Enter a whole number of shillings (M-Pesa does not accept cents)."
+        )
+
+
 def error(message, code=status.HTTP_400_BAD_REQUEST):
     return Response({"detail": message}, status=code)
 
@@ -72,6 +79,7 @@ def competition_summary(competition, actions):
         "starts_on": competition.starts_on,
         "entry_fee_cents": competition.entry_fee_cents,
         "currency": competition.currency,
+        "entries_open": competition.entries_open,
         "season": {"id": season.id, "name": season.name} if season else None,
         "league": {"id": league.id, "name": league.name} if league else None,
         "admin_unit": (
@@ -92,8 +100,9 @@ class CompetitionCreateInput(serializers.Serializer):
     )
     starts_on = serializers.DateField(allow_null=True, required=False)
     entry_fee_cents = serializers.IntegerField(
-        min_value=0, max_value=MAX_FEE_CENTS, default=0
+        min_value=0, max_value=MAX_FEE_CENTS, default=0, validators=[validate_whole_shillings]
     )
+    entries_open = serializers.BooleanField(default=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -108,8 +117,9 @@ class CompetitionUpdateInput(serializers.Serializer):
     name = serializers.CharField(max_length=150, required=False)
     starts_on = serializers.DateField(allow_null=True, required=False)
     entry_fee_cents = serializers.IntegerField(
-        min_value=0, max_value=MAX_FEE_CENTS, required=False
+        min_value=0, max_value=MAX_FEE_CENTS, required=False, validators=[validate_whole_shillings]
     )
+    entries_open = serializers.BooleanField(required=False)
 
 
 class ResultInput(serializers.Serializer):
@@ -171,6 +181,7 @@ class OrganisationCompetitionsView(APIView):
             format=data["format"],
             starts_on=data.get("starts_on"),
             entry_fee_cents=data["entry_fee_cents"],
+            entries_open=data["entries_open"],
         )
         if not authority.can_over(COMPETITION_MANAGE, candidate):
             raise PermissionDenied("Your role does not allow creating competitions here.")
@@ -250,7 +261,12 @@ class CompetitionManageView(APIView):
         body["teams"] = [
             {
                 "id": t.id,
-                "club": {"id": t.club_id, "name": t.club.name, "county": t.club.county},
+                "club": {
+                    "id": t.club_id,
+                    "name": t.club.name,
+                    "county": t.club.county,
+                    "is_verified": t.club.is_verified,
+                },
                 "status": t.status,
                 "status_label": t.get_status_display(),
             }

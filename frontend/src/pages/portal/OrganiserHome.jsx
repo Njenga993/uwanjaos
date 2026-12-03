@@ -90,6 +90,7 @@ export default function OrganiserHome() {
                   Starts {formatDate(c.starts_on)} | Entry: {formatFee(c.entry_fee_cents, c.currency)}
                 </span>
                 <span className="chips">
+                 {c.entries_open && <span className="chip good">Entries open</span>}
                   <span className="chip">{c.approved_teams} approved</span>
                   {c.pending_teams > 0 && <span className="chip warn">{c.pending_teams} pending</span>}
                   <span className="chip">{c.fixtures} fixtures</span>

@@ -14,6 +14,7 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
   const [season, setSeason] = useState("");
   const [startsOn, setStartsOn] = useState("");
   const [fee, setFee] = useState("0");
+  const [entriesOpen, setEntriesOpen] = useState(false);
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
 
@@ -39,7 +40,7 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
     event.preventDefault();
     const cents = centsFromKes(fee);
     if (Number.isNaN(cents)) {
-      setErrors(["Entry fee: enter an amount in KES, like 500 or 500.50."]);
+      setErrors(["Entry fee: enter a whole number of shillings, like 500."]);
       return;
     }
 
@@ -51,6 +52,7 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
         season: season ? Number(season) : null,
         starts_on: startsOn || null,
         entry_fee_cents: cents,
+        entries_open: entriesOpen,
       });
       if (res.status === 201) onCreated(res.data);
       else setErrors(errorMessages(res));
@@ -119,8 +121,17 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
         inputMode="decimal"
         value={fee}
         onChange={(e) => setFee(e.target.value)}
-        hint="0 means free. The fee is locked once clubs have entered."
+        hint="Whole shillings. 0 means free. The fee is locked once clubs have entered."
       />
+
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={entriesOpen}
+          onChange={(e) => setEntriesOpen(e.target.checked)}
+        />
+        Open for club entries now
+      </label>
 
       <p className="hint">Format: league (every team plays every other team home and away).</p>
 

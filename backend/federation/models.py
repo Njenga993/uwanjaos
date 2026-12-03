@@ -88,6 +88,10 @@ class Competition(OrganisationOwned):
     )
     currency = models.CharField(max_length=3, default="KES")
 
+    entries_open = models.BooleanField(
+        default=False, help_text="Clubs can enter while this is on and no fixtures exist."
+    )
+
     class Meta:
         constraints = [
             models.UniqueConstraint(

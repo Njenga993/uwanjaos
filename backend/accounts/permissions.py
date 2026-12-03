@@ -22,6 +22,7 @@ RESULT_ENTER = "result.enter"              # record match results
 MEMBER_MANAGE = "member.manage"            # give people roles (see can_assign_role)
 SQUAD_MANAGE = "squad.manage"              # club: players and squads
 CLUB_MANAGE = "club.manage"                # club: details and entries
+ENTRY_APPLY = "entry.apply"                # club: enter and withdraw from competitions
 
 _FULL = frozenset({COMPETITION_MANAGE, ENTRY_REVIEW, RESULT_ENTER, MEMBER_MANAGE})
 _RUNNER = frozenset({COMPETITION_MANAGE, ENTRY_REVIEW, RESULT_ENTER})
@@ -35,7 +36,7 @@ ROLE_ACTIONS = {
     Role.LEAGUE_ADMIN: _RUNNER,
     Role.TOURNAMENT_MANAGER: _RUNNER,
     Role.REFEREE: frozenset({RESULT_ENTER}),
-    Role.CLUB_ADMIN: frozenset({CLUB_MANAGE, SQUAD_MANAGE, MEMBER_MANAGE}),
+        Role.CLUB_ADMIN: frozenset({CLUB_MANAGE, SQUAD_MANAGE, MEMBER_MANAGE, ENTRY_APPLY}),
     Role.COACH: frozenset({SQUAD_MANAGE}),
 }
 

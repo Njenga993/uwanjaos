@@ -10,6 +10,7 @@ export default function CompetitionSettings({ competition, hasEntries, onSaved }
   const [name, setName] = useState(competition.name);
   const [startsOn, setStartsOn] = useState(competition.starts_on ?? "");
   const [fee, setFee] = useState(kesFromCents(competition.entry_fee_cents));
+  const [entriesOpen, setEntriesOpen] = useState(competition.entries_open);
   const [errors, setErrors] = useState([]);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -18,7 +19,7 @@ export default function CompetitionSettings({ competition, hasEntries, onSaved }
     event.preventDefault();
     const cents = centsFromKes(fee);
     if (Number.isNaN(cents)) {
-      setErrors(["Entry fee: enter an amount in KES, like 500 or 500.50."]);
+      setErrors(["Entry fee: enter a whole number of shillings, like 500."]);
       return;
     }
 
@@ -26,7 +27,11 @@ export default function CompetitionSettings({ competition, hasEntries, onSaved }
     setErrors([]);
     setSaved(false);
 
-    const body = { name: name.trim(), starts_on: startsOn || null };
+    const body = {
+      name: name.trim(),
+      starts_on: startsOn || null,
+      entries_open: entriesOpen,
+    };
     // Only send the fee when it changed: it is locked once clubs have entered.
     if (cents !== competition.entry_fee_cents) body.entry_fee_cents = cents;
 
@@ -65,8 +70,21 @@ export default function CompetitionSettings({ competition, hasEntries, onSaved }
         value={fee}
         onChange={(e) => setFee(e.target.value)}
         disabled={hasEntries}
-        hint={hasEntries ? "Locked because clubs have already entered." : "0 means free."}
+        hint={
+          hasEntries
+            ? "Locked because clubs have already entered."
+            : "Whole shillings. 0 means free."
+        }
       />
+
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={entriesOpen}
+          onChange={(e) => setEntriesOpen(e.target.checked)}
+        />
+        Open for club entries
+      </label>
 
       <button className="btn" type="submit" disabled={busy || !name.trim()}>
         {busy ? "Saving..." : "Save settings"}

@@ -11,11 +11,12 @@ import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import SignupPage from "./pages/auth/SignupPage";
 import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
 import NotFound from "./pages/NotFound";
+import CompetitionManagePage from "./pages/portal/CompetitionManagePage";
 import OrganiserHome from "./pages/portal/OrganiserHome";
 import PortalHome from "./pages/portal/PortalHome";
+import RegisterClubPage from "./pages/portal/RegisterClubPage";
 import TeamHome from "./pages/portal/TeamHome";
 import StandingsPage from "./pages/public/StandingsPage";
-import CompetitionManagePage from "./pages/portal/CompetitionManagePage";
 
 export default function App() {
   return (
@@ -46,10 +47,11 @@ export default function App() {
       <Route path="portal" element={<RequireAuth />}>
         <Route element={<PortalLayout />}>
           <Route index element={<PortalHome />} />
+          <Route path="register-club" element={<RegisterClubPage />} />
           <Route path="team/:clubId" element={<RequireWorkspace kind="team" />}>
             <Route index element={<TeamHome />} />
           </Route>
-                    <Route
+          <Route
             path="org/:orgSlug"
             element={<RequireWorkspace kind="organiser" />}
           >

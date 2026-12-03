@@ -220,3 +220,18 @@ table.standings { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
   .fixture-teams { grid-template-columns: 1fr; text-align: center; }
   .fixture-home, .fixture-away { text-align: center; }
 }
+
+
+/* ================================================================
+   Club area (Step 11)
+   ================================================================ */
+.narrow { max-width: 520px; }
+.check { display: flex; align-items: center; gap: 8px; margin: 4px 0 16px; font-size: 0.92rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--green); }
+.chip.good { background: rgba(30, 130, 76, 0.16); color: var(--win, #1e824c); }
+.chip.spaced { margin-left: 8px; }
+.block { display: block; }
+
+.entry-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.entry-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.entry-actions { display: flex; align-items: center; gap: 10px; }

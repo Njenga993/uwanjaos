@@ -13,6 +13,14 @@ from federation.organiser_views import (
     OrganisationSeasonsView,
     TeamReviewView,
 )
+from clubs.portal_views import (
+    ClubCreateView,
+    ClubDetailView,
+    ClubEntriesView,
+    ClubEntryDetailView,
+    CountiesView,
+    OpenCompetitionsView,
+)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -36,4 +44,10 @@ urlpatterns = [
     path("api/manage/fixtures/<int:pk>/result/", FixtureResultView.as_view()),
     path("accounts/", include("allauth.urls")),
     path("_allauth/", include("allauth.headless.urls")),
+        path("api/clubs/", ClubCreateView.as_view()),
+    path("api/clubs/counties/", CountiesView.as_view()),
+    path("api/clubs/<int:pk>/", ClubDetailView.as_view()),
+    path("api/clubs/<int:pk>/entries/", ClubEntriesView.as_view()),
+    path("api/clubs/<int:pk>/entries/<int:team_id>/", ClubEntryDetailView.as_view()),
+    path("api/competitions/open/", OpenCompetitionsView.as_view()),
 ]

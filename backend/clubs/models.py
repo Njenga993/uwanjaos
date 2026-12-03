@@ -7,6 +7,7 @@ class Club(models.Model):
     name = models.CharField(max_length=150)
     county = models.CharField(max_length=80, blank=True)
     home_venue = models.CharField(max_length=150, blank=True)
+    is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

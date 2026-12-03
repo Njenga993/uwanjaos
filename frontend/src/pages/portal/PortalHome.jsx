@@ -15,12 +15,15 @@ export default function PortalHome() {
       <section>
         <h1>Welcome</h1>
         <p>
-          You are signed in as <strong>{user.email}</strong>, but you have not
-          been given access to a club or organisation yet.
+          You are signed in as <strong>{user.email}</strong>. You are not part of
+          a club or organisation yet.
         </p>
-        <p className="muted">
-          Club registration is coming soon. Organisers are added by UwanjaOS.
+        <p>
+          <Link className="btn" to="/portal/register-club">
+            Register your club
+          </Link>
         </p>
+        <p className="muted">Organisers are added by UwanjaOS.</p>
       </section>
     );
   }
