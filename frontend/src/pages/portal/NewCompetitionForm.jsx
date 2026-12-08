@@ -11,6 +11,7 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
   const [loadError, setLoadError] = useState(false);
 
   const [name, setName] = useState("");
+  const [format, setFormat] = useState("league");
   const [season, setSeason] = useState("");
   const [startsOn, setStartsOn] = useState("");
   const [fee, setFee] = useState("0");
@@ -49,6 +50,7 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
     try {
       const res = await createCompetition(slug, {
         name: name.trim(),
+        format: format,
         season: season ? Number(season) : null,
         starts_on: startsOn || null,
         entry_fee_cents: cents,
@@ -86,6 +88,15 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
         onChange={(e) => setName(e.target.value)}
         required
       />
+
+      <div className="field">
+        <label htmlFor="comp-format">Format</label>
+        <select id="comp-format" value={format} onChange={(e) => setFormat(e.target.value)}>
+          <option value="league">League (every club plays every other, home and away)</option>
+          <option value="cup">Knockout cup (lose and you are out)</option>
+        </select>
+        <p className="hint">The format cannot be changed after the competition is created.</p>
+      </div>
 
       <div className="field">
         <label htmlFor="comp-season">Season</label>
@@ -133,7 +144,7 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
         Open for club entries now
       </label>
 
-      <p className="hint">Format: league (every team plays every other team home and away).</p>
+
 
       <div className="button-row">
         <button className="btn" type="submit" disabled={busy || !name.trim()}>

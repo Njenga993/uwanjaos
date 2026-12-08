@@ -23,9 +23,20 @@ export const reviewTeam = (teamId, status) =>
 // Fixtures are public, so the public endpoint is reused for listing.
 export const getFixtures = (competitionId) =>
   api.get(`/api/competitions/${competitionId}/fixtures/`, loose);
-export const saveResult = (fixtureId, homeGoals, awayGoals) =>
+export const saveResult = (fixtureId, homeGoals, awayGoals, pens = null) =>
   api.patch(
     `/api/manage/fixtures/${fixtureId}/result/`,
-    { home_goals: homeGoals, away_goals: awayGoals },
+    {
+      home_goals: homeGoals,
+      away_goals: awayGoals,
+      home_pens: pens ? pens.home : null,
+      away_pens: pens ? pens.away : null,
+    },
     loose
   );
+
+// Knockout cups
+export const drawNextRound = (id) =>
+  api.post(`/api/manage/competitions/${id}/draw-next-round/`, {}, loose);
+export const undoLastRound = (id) =>
+  api.delete(`/api/manage/competitions/${id}/rounds/last/`, loose);

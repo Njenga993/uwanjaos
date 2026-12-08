@@ -19,4 +19,7 @@ class FixtureSerializer(serializers.ModelSerializer):
             "status",
             "home_goals",
             "away_goals",
+            "stage",
+            "home_pens",
+            "away_pens"
         ]

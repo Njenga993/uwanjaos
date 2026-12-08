@@ -27,6 +27,7 @@ from accounts.permissions import (
     Authority,
 )
 from clubs.models import Team
+from matches.knockout import draw_next_round, knockout_summary, undo_last_round
 from matches.models import Fixture
 from matches.serializers import FixtureSerializer
 from matches.services import generate_fixtures
@@ -125,10 +126,19 @@ class CompetitionUpdateInput(serializers.Serializer):
 class ResultInput(serializers.Serializer):
     home_goals = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
     away_goals = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
+    # Knockout cups only: the penalty shoot-out score for a match that finished level.
+    home_pens = serializers.IntegerField(
+        min_value=0, max_value=99, allow_null=True, required=False, default=None
+    )
+    away_pens = serializers.IntegerField(
+        min_value=0, max_value=99, allow_null=True, required=False, default=None
+    )
 
     def validate(self, attrs):
         if (attrs["home_goals"] is None) != (attrs["away_goals"] is None):
             raise serializers.ValidationError("Enter both scores, or clear both.")
+        if (attrs["home_pens"] is None) != (attrs["away_pens"] is None):
+            raise serializers.ValidationError("Enter both shoot-out scores, or neither.")
         return attrs
 
 
@@ -274,6 +284,10 @@ class CompetitionManageView(APIView):
         ]
         body["fixture_count"] = competition.fixtures.count()
         body["played_count"] = competition.fixtures.filter(status="played").count()
+        # Where a knockout cup stands (None for other formats, or before the draw).
+        body["knockout"] = (
+            knockout_summary(competition) if competition.format == Competition.Format.CUP else None
+        )
         return Response(body)
 
     def patch(self, request, pk):
@@ -381,6 +395,50 @@ class GenerateFixturesView(APIView):
         return Response({"created": created}, status=status.HTTP_201_CREATED)
 
 
+class DrawNextRoundView(APIView):
+    """Knockout cups: draw the next round once every match has a winner."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        authority = Authority(request.user)
+        competition = get_object_or_404(
+            Competition.objects.select_related(*COMPETITION_RELATED), pk=pk
+        )
+        require(authority, competition, COMPETITION_MANAGE)
+
+        if competition.format != Competition.Format.CUP:
+            return error("Only knockout cups have rounds to draw.")
+        try:
+            with transaction.atomic():
+                created = draw_next_round(competition)
+        except ValueError as problem:
+            return error(str(problem), status.HTTP_409_CONFLICT)
+        return Response({"created": created}, status=status.HTTP_201_CREATED)
+
+
+class UndoLastRoundView(APIView):
+    """Knockout cups: throw away the newest draw, if no result is in yet."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        authority = Authority(request.user)
+        competition = get_object_or_404(
+            Competition.objects.select_related(*COMPETITION_RELATED), pk=pk
+        )
+        require(authority, competition, COMPETITION_MANAGE)
+
+        if competition.format != Competition.Format.CUP:
+            return error("Only knockout cups have rounds to undo.")
+        try:
+            with transaction.atomic():
+                undo_last_round(competition)
+        except ValueError as problem:
+            return error(str(problem), status.HTTP_409_CONFLICT)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class FixtureResultView(APIView):
     """Record, correct or clear a match result."""
 
@@ -401,7 +459,35 @@ class FixtureResultView(APIView):
 
         serializer = ResultInput(data=request.data)
         serializer.is_valid(raise_exception=True)
-        fixture.home_goals = serializer.validated_data["home_goals"]
-        fixture.away_goals = serializer.validated_data["away_goals"]
+        data = serializer.validated_data
+        home, away = data["home_goals"], data["away_goals"]
+        home_pens, away_pens = data["home_pens"], data["away_pens"]
+
+        is_cup = fixture.competition.format == Competition.Format.CUP
+        if is_cup:
+            # The next round was drawn from this round's winners: results are frozen.
+            if fixture.competition.fixtures.filter(
+                round_number__gt=fixture.round_number
+            ).exists():
+                return error(
+                    "The next round has already been drawn, so this result can no longer change. "
+                    "Undo the latest draw first.",
+                    status.HTTP_409_CONFLICT,
+                )
+            level = home is not None and home == away
+            if home_pens is not None:
+                if not level:
+                    return error("A shoot-out is only recorded when the score is level.")
+                if home_pens == away_pens:
+                    return error("A shoot-out must have a winner.")
+            elif level:
+                return error(
+                    "Knockout matches cannot end level. Enter the penalty shoot-out score."
+                )
+        elif home_pens is not None:
+            return error("Shoot-outs only apply to knockout cups.")
+
+        fixture.home_goals, fixture.away_goals = home, away
+        fixture.home_pens, fixture.away_pens = home_pens, away_pens
         fixture.save()  # status follows the score
         return Response(FixtureSerializer(fixture).data)

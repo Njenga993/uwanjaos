@@ -29,6 +29,12 @@ class Fixture(models.Model):
     home_goals = models.PositiveIntegerField(null=True, blank=True)
     away_goals = models.PositiveIntegerField(null=True, blank=True)
 
+        # Knockout cups only: the round's name ("Final") and the shoot-out score
+    # when the match finished level.
+    stage = models.CharField(max_length=40, blank=True)
+    home_pens = models.PositiveIntegerField(null=True, blank=True)
+    away_pens = models.PositiveIntegerField(null=True, blank=True)
+
     class Meta:
         ordering = ["round_number", "kickoff"]
         constraints = [
@@ -51,6 +57,17 @@ class Fixture(models.Model):
                 ),
                 name="played_iff_score_recorded",
             ),
+            models.CheckConstraint(
+                condition=(
+                    Q(home_pens__isnull=True, away_pens__isnull=True)
+                        | (
+                    Q(home_pens__isnull=False, away_pens__isnull=False,
+                          status="played", home_goals=F("away_goals"))
+                    & ~Q(home_pens=F("away_pens"))
+                        )
+                ),
+                name="shootout_only_after_a_level_match_with_a_winner",
+            ),
         ]
 
     def __str__(self):
@@ -70,4 +87,7 @@ class Fixture(models.Model):
             self.status = self.Status.PLAYED
         elif self.status == self.Status.PLAYED:
             self.status = self.Status.SCHEDULED
+                # A shoot-out only exists for a level, played match.
+        if self.home_goals is None or self.away_goals is None or self.home_goals != self.away_goals:
+            self.home_pens = self.away_pens = None
         super().save(*args, **kwargs)

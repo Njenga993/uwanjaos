@@ -12,6 +12,8 @@ from federation.organiser_views import (
     OrganisationCompetitionsView,
     OrganisationSeasonsView,
     TeamReviewView,
+    DrawNextRoundView,
+    UndoLastRoundView,
 )
 from clubs.portal_views import (
     ClubCreateView,
@@ -20,6 +22,8 @@ from clubs.portal_views import (
     ClubEntryDetailView,
     CountiesView,
     OpenCompetitionsView,
+    
+
 )
 
 urlpatterns = [
@@ -42,6 +46,8 @@ urlpatterns = [
     path("api/manage/competitions/<int:pk>/generate-fixtures/", GenerateFixturesView.as_view()),
     path("api/manage/teams/<int:pk>/review/", TeamReviewView.as_view()),
     path("api/manage/fixtures/<int:pk>/result/", FixtureResultView.as_view()),
+    path("api/manage/competitions/<int:pk>/draw-next-round/", DrawNextRoundView.as_view()),
+    path("api/manage/competitions/<int:pk>/rounds/last/", UndoLastRoundView.as_view()),
     path("accounts/", include("allauth.urls")),
     path("_allauth/", include("allauth.headless.urls")),
         path("api/clubs/", ClubCreateView.as_view()),

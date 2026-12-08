@@ -40,19 +40,27 @@ def generate_fixtures(competition, first_matchday, double_round=True):
     """
     Create all fixtures for a competition. One round per week, on the same
     weekday as first_matchday, at 13:00. Refuses to run if fixtures exist.
+
+    League: every team plays every other team (home and away by default).
+    Knockout cup: draws round 1 only; later rounds are drawn as results come in.
     """
     if competition.fixtures.exists():
         raise ValueError("This competition already has fixtures.")
+
+    if competition.format == "cup":
+        from .knockout import generate_knockout
+
+        return generate_knockout(competition, first_matchday)
+    if competition.format != "league":
+        raise ValueError(
+            "Groups then knockout is not available yet. Use the league or knockout cup format."
+        )
 
     teams = list(
         Team.objects.filter(
             competition=competition, status=Team.Status.APPROVED
         ).select_related("club").order_by("id")
     )
-
-    if competition.format != competition.Format.LEAGUE:
-           raise ValueError("Only league-format competitions can be generated for now.")
-    
     if len(teams) < 2:
         raise ValueError("Need at least 2 approved teams to generate fixtures.")
 
