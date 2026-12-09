@@ -32,6 +32,9 @@ class Fixture(models.Model):
         # Knockout cups only: the round's name ("Final") and the shoot-out score
     # when the match finished level.
     stage = models.CharField(max_length=40, blank=True)
+        # Groups-then-knockout only: which group a group-stage match belongs to
+    # ("Group A"). Knockout matches have a stage and no group.
+    group = models.CharField(max_length=20, blank=True)
     home_pens = models.PositiveIntegerField(null=True, blank=True)
     away_pens = models.PositiveIntegerField(null=True, blank=True)
 

@@ -10,16 +10,7 @@ class FixtureSerializer(serializers.ModelSerializer):
     class Meta:
         model = Fixture
         fields = [
-            "id",
-            "round_number",
-            "home_team",
-            "away_team",
-            "kickoff",
-            "venue",
-            "status",
-            "home_goals",
-            "away_goals",
-            "stage",
-            "home_pens",
-            "away_pens"
-        ]
+    "id", "round_number", "home_team", "away_team", "kickoff", "venue",
+    "status", "home_goals", "away_goals",
+    "stage", "group", "home_pens", "away_pens",
+]

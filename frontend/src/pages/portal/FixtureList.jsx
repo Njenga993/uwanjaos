@@ -73,6 +73,7 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
 
   return (
     <li className="fixture-row">
+        {fixture.group && <span className="chip spaced">{fixture.group}</span>}
       <div className="fixture-teams">
         <span className="fixture-home">{fixture.home_team}</span>
         {editable ? (
@@ -130,7 +131,11 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
         <span className="muted">
           {formatKickoff(fixture.kickoff)}
           {fixture.venue ? ` | ${fixture.venue}` : ""}
-          {canEnter && frozen ? " | Locked: the next round is drawn" : ""}
+          {canEnter && frozen
+            ? fixture.group
+              ? " | Locked: the knockout is drawn"
+              : " | Locked: the next round is drawn"
+            : ""}
         </span>
         {editable && (
           <span className="button-row">
@@ -161,21 +166,27 @@ export default function FixtureList({ fixtures, canEnter, onFixtureChanged }) {
     rounds.get(fixture.round_number).push(fixture);
   }
   const lastRound = Math.max(...rounds.keys());
+  const knockoutDrawn = fixtures.some((f) => f.stage);
 
   return (
     <div className="rounds">
       {[...rounds.entries()].map(([round, items]) => {
         const stage = items[0].stage;
-        // Once the next knockout round is drawn, this round's results are frozen.
-        const frozen = Boolean(stage) && round < lastRound;
+        const isGroupRound = !stage && Boolean(items[0].group);
+        // A knockout round is frozen once the next round is drawn. Group matches
+        // are frozen once the knockout (which was seeded from them) is drawn.
+        const frozen = stage ? round < lastRound : isGroupRound && knockoutDrawn;
+        const ordered = [...items].sort(
+          (a, b) => a.group.localeCompare(b.group) || a.id - b.id
+        );
         return (
           <section key={round} className="round">
             <h3>
               Round {round}
-              {stage ? ` - ${stage}` : ""}
+              {stage ? ` - ${stage}` : isGroupRound ? " - Group stage" : ""}
             </h3>
             <ul className="fixture-list">
-              {items.map((fixture) => (
+              {ordered.map((fixture) => (
                 <FixtureRow
                   key={fixture.id}
                   fixture={fixture}

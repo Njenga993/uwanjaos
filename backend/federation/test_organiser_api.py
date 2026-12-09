@@ -269,7 +269,7 @@ class GenerateFixturesTests(OrganiserApiCase):
         self.assertEqual(self.call("post", self.url(pending_only), owner).status_code, 400)
         self.assertFalse(Fixture.objects.filter(competition__in=[undated, pending_only]).exists())
 
-    def test_groups_then_knockout_is_not_available_yet(self):
+    def test_groups_competition_needs_six_clubs(self):
         competition = self.league_comp("Groups")
         competition.format = "groups_knockout"
         competition.save()

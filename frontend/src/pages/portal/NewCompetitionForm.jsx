@@ -94,6 +94,7 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
         <select id="comp-format" value={format} onChange={(e) => setFormat(e.target.value)}>
           <option value="league">League (every club plays every other, home and away)</option>
           <option value="cup">Knockout cup (lose and you are out)</option>
+          <option value="groups_knockout">Groups, then knockout (needs 6 or more clubs)</option>
         </select>
         <p className="hint">The format cannot be changed after the competition is created.</p>
       </div>

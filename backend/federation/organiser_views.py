@@ -27,6 +27,7 @@ from accounts.permissions import (
     Authority,
 )
 from clubs.models import Team
+from matches.groups import group_tables
 from matches.knockout import draw_next_round, knockout_summary, undo_last_round
 from matches.models import Fixture
 from matches.serializers import FixtureSerializer
@@ -37,6 +38,7 @@ from .models import Competition, Season
 
 MAX_FEE_CENTS = 100_000_000  # KES 1,000,000
 COMPETITION_RELATED = ("organisation", "season__league__admin_unit")
+KNOCKOUT_FORMATS = (Competition.Format.CUP, Competition.Format.GROUPS_KNOCKOUT)
 
 
 # ---- helpers -----------------------------------------------------------
@@ -126,7 +128,7 @@ class CompetitionUpdateInput(serializers.Serializer):
 class ResultInput(serializers.Serializer):
     home_goals = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
     away_goals = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
-    # Knockout cups only: the penalty shoot-out score for a match that finished level.
+    # Knockout matches only: the penalty shoot-out score for a match that finished level.
     home_pens = serializers.IntegerField(
         min_value=0, max_value=99, allow_null=True, required=False, default=None
     )
@@ -284,9 +286,14 @@ class CompetitionManageView(APIView):
         ]
         body["fixture_count"] = competition.fixtures.count()
         body["played_count"] = competition.fixtures.filter(status="played").count()
-        # Where a knockout cup stands (None for other formats, or before the draw).
-        body["knockout"] = (
-            knockout_summary(competition) if competition.format == Competition.Format.CUP else None
+        # Where the knockout stands (None for leagues, or before the draw).
+        has_knockout = competition.format in KNOCKOUT_FORMATS
+        body["knockout"] = knockout_summary(competition) if has_knockout else None
+        # Group tables (groups-then-knockout only).
+        body["groups"] = (
+            group_tables(competition)["groups"]
+            if competition.format == Competition.Format.GROUPS_KNOCKOUT
+            else None
         )
         return Response(body)
 
@@ -396,7 +403,7 @@ class GenerateFixturesView(APIView):
 
 
 class DrawNextRoundView(APIView):
-    """Knockout cups: draw the next round once every match has a winner."""
+    """Knockout cups and groups competitions: draw the next round (or the knockout stage)."""
 
     permission_classes = [IsAuthenticated]
 
@@ -407,8 +414,8 @@ class DrawNextRoundView(APIView):
         )
         require(authority, competition, COMPETITION_MANAGE)
 
-        if competition.format != Competition.Format.CUP:
-            return error("Only knockout cups have rounds to draw.")
+        if competition.format not in KNOCKOUT_FORMATS:
+            return error("Only knockout cups and groups competitions have rounds to draw.")
         try:
             with transaction.atomic():
                 created = draw_next_round(competition)
@@ -418,7 +425,7 @@ class DrawNextRoundView(APIView):
 
 
 class UndoLastRoundView(APIView):
-    """Knockout cups: throw away the newest draw, if no result is in yet."""
+    """Throw away the newest draw, if no result is in it yet."""
 
     permission_classes = [IsAuthenticated]
 
@@ -429,8 +436,8 @@ class UndoLastRoundView(APIView):
         )
         require(authority, competition, COMPETITION_MANAGE)
 
-        if competition.format != Competition.Format.CUP:
-            return error("Only knockout cups have rounds to undo.")
+        if competition.format not in KNOCKOUT_FORMATS:
+            return error("Only knockout cups and groups competitions have rounds to undo.")
         try:
             with transaction.atomic():
                 undo_last_round(competition)
@@ -463,8 +470,16 @@ class FixtureResultView(APIView):
         home, away = data["home_goals"], data["away_goals"]
         home_pens, away_pens = data["home_pens"], data["away_pens"]
 
-        is_cup = fixture.competition.format == Competition.Format.CUP
-        if is_cup:
+        # Knockout matches: every cup match, and the stage matches of a groups competition.
+        is_knockout = fixture.competition.format == Competition.Format.CUP or bool(fixture.stage)
+        if fixture.group and fixture.competition.fixtures.exclude(stage="").exists():
+            # The knockout was seeded from the group tables: group results are frozen.
+            return error(
+                "The knockout stage has been drawn, so group results can no longer change. "
+                "Undo the knockout draw first.",
+                status.HTTP_409_CONFLICT,
+            )
+        if is_knockout:
             # The next round was drawn from this round's winners: results are frozen.
             if fixture.competition.fixtures.filter(
                 round_number__gt=fixture.round_number
@@ -485,7 +500,7 @@ class FixtureResultView(APIView):
                     "Knockout matches cannot end level. Enter the penalty shoot-out score."
                 )
         elif home_pens is not None:
-            return error("Shoot-outs only apply to knockout cups.")
+            return error("Shoot-outs only apply to knockout matches.")
 
         fixture.home_goals, fixture.away_goals = home, away
         fixture.home_pens, fixture.away_pens = home_pens, away_pens

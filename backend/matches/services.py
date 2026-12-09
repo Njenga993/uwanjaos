@@ -43,6 +43,7 @@ def generate_fixtures(competition, first_matchday, double_round=True):
 
     League: every team plays every other team (home and away by default).
     Knockout cup: draws round 1 only; later rounds are drawn as results come in.
+    Groups then knockout: creates the group stage; the knockout is drawn after it.
     """
     if competition.fixtures.exists():
         raise ValueError("This competition already has fixtures.")
@@ -51,10 +52,12 @@ def generate_fixtures(competition, first_matchday, double_round=True):
         from .knockout import generate_knockout
 
         return generate_knockout(competition, first_matchday)
+    if competition.format == "groups_knockout":
+        from .groups import generate_group_stage
+
+        return generate_group_stage(competition, first_matchday)
     if competition.format != "league":
-        raise ValueError(
-            "Groups then knockout is not available yet. Use the league or knockout cup format."
-        )
+        raise ValueError("This competition format cannot generate fixtures.")
 
     teams = list(
         Team.objects.filter(

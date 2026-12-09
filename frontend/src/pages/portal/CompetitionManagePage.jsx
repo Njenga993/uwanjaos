@@ -15,6 +15,7 @@ import { formatDate, formatFee } from "../../utils/format";
 import CompetitionSettings from "./CompetitionSettings";
 import EntriesTable from "./EntriesTable";
 import FixtureList from "./FixtureList";
+import GroupTables from "./GroupTables";
 
 export default function CompetitionManagePage() {
   const { orgSlug, competitionId } = useParams();
@@ -62,11 +63,12 @@ export default function CompetitionManagePage() {
     setGenerating(false);
   }
 
-  // A saved result replaces one fixture in the list. In a cup the result may
-  // also decide whether the next round can be drawn, so refresh the summary.
+  // A saved result replaces one fixture in the list. In a cup or groups
+  // competition the result also changes the tables and whether the next round
+  // can be drawn, so refresh the summary.
   function onFixtureChanged(updated) {
     setFixtures((current) => current.map((f) => (f.id === updated.id ? updated : f)));
-    if (competition?.format === "cup") load();
+    if (competition?.format !== "league") load();
   }
 
   async function runRoundAction(action) {
@@ -93,8 +95,11 @@ export default function CompetitionManagePage() {
 
   const can = new Set(competition.can);
   const hasFixtures = fixtures.length > 0;
-  const isCup = competition.format === "cup";
+  const isLeague = competition.format === "league";
+  const isGroups = competition.format === "groups_knockout";
+  const hasKnockout = !isLeague; // cups and groups competitions both end in a knockout
   const knockout = competition.knockout;
+  const inGroupPhase = isGroups && knockout?.phase === "groups";
   const approved = competition.teams.filter((t) => t.status === "approved").length;
   const played = fixtures.filter((f) => f.status === "played").length;
 
@@ -113,7 +118,7 @@ export default function CompetitionManagePage() {
         {" | "}Entry: {formatFee(competition.entry_fee_cents, competition.currency)}
       </p>
       <p className="muted">{competition.format_label}</p>
-      {!isCup && (
+      {isLeague && (
         <p>
           <Link to={`/competitions/${competition.id}/standings`}>View public standings</Link>
         </p>
@@ -147,37 +152,64 @@ export default function CompetitionManagePage() {
         {!hasFixtures && (
           <>
             <p className="muted">
-              {isCup
-                ? `No draw yet. The first round is drawn at random from the approved clubs (${approved} approved), and then entries are locked. If the number of clubs is not a power of two, some clubs get a bye.`
-                : `No fixtures yet. Fixtures are generated once, from the approved clubs (${approved} approved), and then entries are locked.`}
+              {isGroups
+                ? `No draw yet. The approved clubs (${approved} approved, at least 6 needed) are drawn at random into groups of 3 to 5. Every club plays the others in its group once, and the top 2 of each group go through to a knockout. Entries lock after the draw.`
+                : hasKnockout
+                  ? `No draw yet. The first round is drawn at random from the approved clubs (${approved} approved), and then entries are locked. If the number of clubs is not a power of two, some clubs get a bye.`
+                  : `No fixtures yet. Fixtures are generated once, from the approved clubs (${approved} approved), and then entries are locked.`}
             </p>
             <ErrorList messages={genErrors} />
             {can.has("competition.manage") && (
-              <button className="btn" onClick={onGenerate} disabled={generating || approved < 2}>
-                {generating ? "Generating..." : isCup ? "Draw first round" : "Generate fixtures"}
+              <button className="btn" onClick={onGenerate} disabled={generating || approved < (isGroups ? 6 : 2)}>
+                {generating
+                  ? "Generating..."
+                  : isGroups
+                    ? "Draw groups"
+                    : hasKnockout
+                      ? "Draw first round"
+                      : "Generate fixtures"}
               </button>
             )}
-            {can.has("competition.manage") && approved < 2 && (
-              <p className="hint">Approve at least two clubs first.</p>
+            {can.has("competition.manage") && approved < (isGroups ? 6 : 2) && (
+              <p className="hint">
+                Approve at least {isGroups ? "six" : "two"} clubs first.
+              </p>
             )}
           </>
         )}
 
-        {isCup && knockout?.champion && (
+        {hasKnockout && knockout?.champion && (
           <p className="notice success" role="status">
             Champions: <strong>{knockout.champion.name}</strong>
           </p>
         )}
 
-        {isCup && knockout && !knockout.champion && (
+        {hasKnockout && knockout && !knockout.champion && (
           <div className="round-actions">
             <ErrorList messages={roundErrors} />
-            {knockout.can_draw_next ? (
+            {inGroupPhase ? (
+              knockout.can_draw_next ? (
+                <p className="muted">
+                  The group stage is complete. Group winners are seeded against runners-up.
+                </p>
+              ) : (
+                <p className="muted">
+                  Group stage in progress. Every group match needs a result before the knockout
+                  can be drawn.
+                </p>
+              )
+            ) : knockout.can_draw_next ? (
               <p className="muted">Round {knockout.current_round} is complete.</p>
             ) : (
               <p className="muted">
                 Round {knockout.current_round} in progress. Every match needs a winner
                 (level scores need a penalty shoot-out) before the next round can be drawn.
+              </p>
+            )}
+            {knockout.cut_tie && inGroupPhase && (
+              <p className="notice info">
+                A group has clubs level on every tie-break at the qualification line. Entry order
+                decided it. Check the tables below before drawing.
               </p>
             )}
             {can.has("competition.manage") && (
@@ -187,7 +219,7 @@ export default function CompetitionManagePage() {
                   disabled={roundBusy || !knockout.can_draw_next}
                   onClick={() => runRoundAction(() => drawNextRound(competitionId))}
                 >
-                  {roundBusy ? "Working..." : "Draw next round"}
+                  {roundBusy ? "Working..." : inGroupPhase ? "Draw knockout stage" : "Draw next round"}
                 </button>
                 {knockout.can_undo && (
                   <button className="btn secondary" disabled={roundBusy} onClick={onUndo}>
@@ -198,6 +230,8 @@ export default function CompetitionManagePage() {
             )}
           </div>
         )}
+
+        {isGroups && <GroupTables groups={competition.groups} />}
 
         {hasFixtures && (
           <FixtureList
