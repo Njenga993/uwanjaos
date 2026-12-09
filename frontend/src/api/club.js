@@ -12,3 +12,15 @@ export const enterCompetition = (clubId, competitionId) =>
   api.post(`/api/clubs/${clubId}/entries/`, { competition: competitionId }, loose);
 export const withdrawEntry = (clubId, teamId) =>
   api.delete(`/api/clubs/${clubId}/entries/${teamId}/`, loose);
+
+
+// Players and league registration
+export const listPlayers = (clubId) => api.get(`/api/clubs/${clubId}/players/`, loose);
+// `body` is a FormData (the photo is a file upload).
+export const addPlayer = (clubId, body) => api.post(`/api/clubs/${clubId}/players/`, body, loose);
+export const deletePlayer = (clubId, playerId) =>
+  api.delete(`/api/clubs/${clubId}/players/${playerId}/`, loose);
+export const registerPlayer = (clubId, playerId, teamId) =>
+  api.post(`/api/clubs/${clubId}/players/${playerId}/registrations/`, { team: teamId }, loose);
+export const withdrawRegistration = (clubId, registrationId) =>
+  api.delete(`/api/clubs/${clubId}/registrations/${registrationId}/`, loose);

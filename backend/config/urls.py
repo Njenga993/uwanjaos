@@ -15,6 +15,9 @@ from federation.organiser_views import (
     DrawNextRoundView,
     UndoLastRoundView,
 )
+from django.conf import settings
+from django.conf.urls.static import static
+
 from clubs.portal_views import (
     ClubCreateView,
     ClubDetailView,
@@ -24,6 +27,15 @@ from clubs.portal_views import (
     OpenCompetitionsView,
     
 
+)
+from clubs.player_views import (
+    CompetitionRegistrationsView,
+    PlayerCardView,
+    PlayerDetailView,
+    PlayerListView,
+    PlayerRegistrationDetailView,
+    PlayerRegistrationsView,
+    RegistrationReviewView,
 )
 
 urlpatterns = [
@@ -56,4 +68,13 @@ urlpatterns = [
     path("api/clubs/<int:pk>/entries/", ClubEntriesView.as_view()),
     path("api/clubs/<int:pk>/entries/<int:team_id>/", ClubEntryDetailView.as_view()),
     path("api/competitions/open/", OpenCompetitionsView.as_view()),
+
+        path("api/clubs/<int:pk>/players/", PlayerListView.as_view()),
+    path("api/clubs/<int:pk>/players/<int:player_id>/", PlayerDetailView.as_view()),
+    path("api/clubs/<int:pk>/players/<int:player_id>/registrations/", PlayerRegistrationsView.as_view()),
+    path("api/clubs/<int:pk>/registrations/<int:registration_id>/", PlayerRegistrationDetailView.as_view()),
+    path("api/clubs/<int:pk>/registrations/<int:registration_id>/card/", PlayerCardView.as_view()),
+    path("api/manage/competitions/<int:pk>/registrations/", CompetitionRegistrationsView.as_view()),
+    path("api/manage/registrations/<int:pk>/review/", RegistrationReviewView.as_view()),
 ]
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

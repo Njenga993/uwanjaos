@@ -252,3 +252,16 @@ table.standings { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .group-table th, .group-table td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--border); }
 .group-table th:nth-child(2), .group-table td:nth-child(2) { text-align: left; }
 .group-table tr.advances td { background: rgba(30, 130, 76, 0.12); }
+
+
+/* ================================================================
+   Players and registration (Step 13a)
+   ================================================================ */
+.player-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 12px 0 20px; align-items: start; }
+.player-form .btn { justify-self: start; }
+.player-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.player-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.player-photo { width: 52px; height: 64px; object-fit: cover; border-radius: 6px; background: var(--border); flex: none; }
+.player-main { flex: 1 1 260px; min-width: 0; }
+.registration-line { margin-top: 4px; font-size: 0.88rem; }
+.player-row .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

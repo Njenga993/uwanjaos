@@ -42,3 +42,78 @@ class Team(models.Model):
 
     def __str__(self):
         return f"{self.club.name} ({self.competition.name})"
+
+
+def player_photo_path(instance, filename):
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else "jpg"
+    return f"players/{instance.club_id}/{instance.id_number}.{extension}"
+
+
+class Player(models.Model):
+    """A person on a club's books. Which competitions they play in is a PlayerRegistration."""
+
+    class IdType(models.TextChoices):
+        NATIONAL_ID = "national_id", "National ID"
+        BIRTH_CERTIFICATE = "birth_certificate", "Birth certificate"
+
+    class Position(models.TextChoices):
+        GOALKEEPER = "GK", "Goalkeeper"
+        DEFENDER = "DF", "Defender"
+        MIDFIELDER = "MF", "Midfielder"
+        FORWARD = "FW", "Forward"
+
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="players")
+    first_name = models.CharField(max_length=60)
+    last_name = models.CharField(max_length=60)
+    date_of_birth = models.DateField()
+    id_type = models.CharField(max_length=20, choices=IdType.choices)
+    id_number = models.CharField(max_length=20)  # stored upper-case, no spaces
+    position = models.CharField(max_length=2, choices=Position.choices, blank=True)
+    phone = models.CharField(max_length=20, blank=True)
+    photo = models.ImageField(upload_to=player_photo_path)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["last_name", "first_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["club", "id_type", "id_number"], name="uniq_player_id_per_club"
+            )
+        ]
+
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}"
+
+
+class PlayerRegistration(models.Model):
+    """A player entered into one competition (league rules). The organiser reviews it."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+
+    ACTIVE = ("pending", "approved")  # these hold the player's ID in the competition
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="registrations")
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="registrations")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    card_number = models.CharField(max_length=30, blank=True)
+    note = models.CharField(max_length=200, blank=True)  # the organiser's reason when rejecting
+    reviewed_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["player", "team"], name="uniq_registration_per_team"),
+            models.CheckConstraint(
+                condition=~models.Q(status="approved") | ~models.Q(card_number=""),
+                name="approved_registration_has_a_card_number",
+            ),
+        ]    

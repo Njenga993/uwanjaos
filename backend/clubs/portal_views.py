@@ -150,6 +150,7 @@ class ClubDetailView(APIView):
                     "starts_on": t.competition.starts_on,
                     "entry_fee_cents": t.competition.entry_fee_cents,
                     "currency": t.competition.currency,
+                    "format": t.competition.format,
                 },
             }
             for t in teams

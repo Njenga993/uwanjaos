@@ -16,6 +16,7 @@ import CompetitionSettings from "./CompetitionSettings";
 import EntriesTable from "./EntriesTable";
 import FixtureList from "./FixtureList";
 import GroupTables from "./GroupTables";
+import PlayerRegistrations from "./PlayerRegistrations";
 
 export default function CompetitionManagePage() {
   const { orgSlug, competitionId } = useParams();
@@ -138,6 +139,10 @@ export default function CompetitionManagePage() {
         locked={hasFixtures}
         onChanged={load}
       />
+
+      {isLeague && can.has("entry.review") && (
+        <PlayerRegistrations competitionId={competitionId} />
+      )}
 
       <div className="panel">
         <div className="section-head">

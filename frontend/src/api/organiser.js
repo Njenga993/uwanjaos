@@ -40,3 +40,13 @@ export const drawNextRound = (id) =>
   api.post(`/api/manage/competitions/${id}/draw-next-round/`, {}, loose);
 export const undoLastRound = (id) =>
   api.delete(`/api/manage/competitions/${id}/rounds/last/`, loose);
+
+
+// League player registrations
+export const listRegistrations = (competitionId, status = "") =>
+  api.get(
+    `/api/manage/competitions/${competitionId}/registrations/${status ? `?status=${status}` : ""}`,
+    loose
+  );
+export const reviewRegistration = (registrationId, status, note = "") =>
+  api.post(`/api/manage/registrations/${registrationId}/review/`, { status, note }, loose);

@@ -5,6 +5,7 @@ import { getClub, getCounties, listOpenCompetitions } from "../../api/club";
 import NoAccess from "../../components/NoAccess";
 import ClubDetailsForm from "./ClubDetailsForm";
 import ClubEntries from "./ClubEntries";
+import ClubPlayers from "./ClubPlayers";
 
 export default function TeamHome() {
   const { clubId } = useParams();
@@ -62,6 +63,8 @@ export default function TeamHome() {
         canEnter={can.has("entry.apply")}
         onChanged={load}
       />
+
+      <ClubPlayers club={club} canEdit={can.has("squad.manage")} />
 
       <ClubDetailsForm
         club={club}

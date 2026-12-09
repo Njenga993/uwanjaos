@@ -194,6 +194,9 @@ HEADLESS_FRONTEND_URLS = {
     'account_signup': f'{FRONTEND_URL}/account/signup',
 }
 
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
 # Cookies and CSRF
 CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
 SESSION_COOKIE_SECURE = not DEBUG   # HTTPS-only outside development
