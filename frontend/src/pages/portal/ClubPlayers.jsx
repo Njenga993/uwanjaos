@@ -8,6 +8,7 @@ import {
   withdrawRegistration,
 } from "../../api/club";
 import { ErrorList } from "../../components/Alerts";
+import PlayerCard from "./PlayerCard";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 
 const EMPTY = {
@@ -46,6 +47,7 @@ export default function ClubPlayers({ club, canEdit }) {
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(null);
+  const [cardFor, setCardFor] = useState(null);
 
   // League entries are the only ones that take player registration.
   const leagueEntries = (club.entries ?? []).filter(
@@ -225,6 +227,11 @@ export default function ClubPlayers({ club, canEdit }) {
                     <span className={`chip ${statusClass(r.status)}`}>{r.status_label}</span>{" "}
                     {r.competition.name}
                     {r.card_number && <span className="muted"> | Card {r.card_number}</span>}
+                    {r.status === "approved" && (
+                      <button className="btn small spaced" onClick={() => setCardFor(r.id)}>
+                        Print card
+                      </button>
+                    )}
                     {r.status === "pending" && r.flagged && (
                       <span className="chip bad spaced">Flagged: ID registered elsewhere</span>
                     )}
@@ -280,6 +287,9 @@ export default function ClubPlayers({ club, canEdit }) {
           );
         })}
       </ul>
+      {cardFor && (
+        <PlayerCard clubId={club.id} registrationId={cardFor} onClose={() => setCardFor(null)} />
+      )}
       {canEdit && leagueEntries.length === 0 && players.length > 0 && (
         <p className="hint">
           Players are registered into league competitions your club has entered. Tournaments use a squad list instead.

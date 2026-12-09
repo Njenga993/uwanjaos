@@ -24,3 +24,12 @@ export const registerPlayer = (clubId, playerId, teamId) =>
   api.post(`/api/clubs/${clubId}/players/${playerId}/registrations/`, { team: teamId }, loose);
 export const withdrawRegistration = (clubId, registrationId) =>
   api.delete(`/api/clubs/${clubId}/registrations/${registrationId}/`, loose);
+
+
+// Player cards and tournament squad lists
+export const getPlayerCard = (clubId, registrationId) =>
+  api.get(`/api/clubs/${clubId}/registrations/${registrationId}/card/`, loose);
+export const getSquad = (clubId, teamId) =>
+  api.get(`/api/clubs/${clubId}/entries/${teamId}/squad/`, loose);
+export const saveSquad = (clubId, teamId, players) =>
+  api.put(`/api/clubs/${clubId}/entries/${teamId}/squad/`, { players }, loose);

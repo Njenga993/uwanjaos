@@ -265,3 +265,35 @@ table.standings { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .player-main { flex: 1 1 260px; min-width: 0; }
 .registration-line { margin-top: 4px; font-size: 0.88rem; }
 .player-row .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+
+
+/* ================================================================
+   Player cards and squad lists (Step 13b)
+   ================================================================ */
+.squad-editor { display: grid; gap: 8px; margin: 12px 0 20px; }
+.squad-editor textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--border); border-radius: 8px; resize: vertical; }
+.squad-editor .btn { justify-self: start; }
+
+.card-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.card-modal { background: #fff; border-radius: 12px; padding: 20px; max-width: 460px; width: 100%; }
+.card-sheet { border: 2px solid #14532d; border-radius: 10px; overflow: hidden; color: #111; background: #fff; }
+.card-head { background: #14532d; color: #fff; padding: 8px 12px; display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; }
+.card-body { display: flex; gap: 14px; padding: 12px; }
+.card-photo { width: 96px; height: 120px; object-fit: cover; border-radius: 6px; background: #ddd; flex: none; }
+.card-body dl { margin: 0; display: grid; gap: 2px; font-size: 0.85rem; }
+.card-body dt { color: #555; font-size: 0.7rem; text-transform: uppercase; margin-top: 4px; }
+.card-body dd { margin: 0; }
+.card-name { font-size: 1.1rem; font-weight: 700; }
+.card-foot { display: flex; justify-content: space-between; gap: 8px; padding: 6px 12px; border-top: 1px dashed #999; font-size: 0.75rem; color: #444; }
+.card-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+@media print {
+  body * { visibility: hidden; }
+  .card-sheet, .card-sheet * { visibility: visible; }
+  .card-overlay { position: static; background: none; padding: 0; display: block; }
+  .card-modal { padding: 0; max-width: none; box-shadow: none; }
+  .card-sheet { position: fixed; left: 12mm; top: 12mm; width: 90mm; }
+  .card-actions { display: none; }
+}
+.registration-line .btn { margin-left: 8px; }

@@ -116,4 +116,25 @@ class PlayerRegistration(models.Model):
                 condition=~models.Q(status="approved") | ~models.Q(card_number=""),
                 name="approved_registration_has_a_card_number",
             ),
-        ]    
+        ]
+
+
+
+class SquadMember(models.Model):
+    """A name on a club's squad list for a tournament (cup or groups). No registration formalities."""
+
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="squad")
+    shirt_number = models.PositiveSmallIntegerField()
+    name = models.CharField(max_length=60)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["shirt_number"]
+        constraints = [
+            models.UniqueConstraint(fields=["team", "shirt_number"], name="uniq_shirt_per_squad"),
+            models.CheckConstraint(
+                condition=models.Q(shirt_number__gte=1, shirt_number__lte=99),
+                name="shirt_number_between_1_and_99",
+            ),
+        ]
+        

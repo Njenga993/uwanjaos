@@ -6,6 +6,7 @@ import NoAccess from "../../components/NoAccess";
 import ClubDetailsForm from "./ClubDetailsForm";
 import ClubEntries from "./ClubEntries";
 import ClubPlayers from "./ClubPlayers";
+import ClubSquad from "./ClubSquad";
 
 export default function TeamHome() {
   const { clubId } = useParams();
@@ -65,6 +66,7 @@ export default function TeamHome() {
       />
 
       <ClubPlayers club={club} canEdit={can.has("squad.manage")} />
+      <ClubSquad club={club} canEdit={can.has("squad.manage")} />
 
       <ClubDetailsForm
         club={club}
