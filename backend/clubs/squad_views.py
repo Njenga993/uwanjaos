@@ -8,6 +8,7 @@ keeps its row (and, later, the match events attached to it).
 """
 
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
@@ -91,15 +92,22 @@ class SquadView(APIView):
         serializer.is_valid(raise_exception=True)
         wanted = {p["shirt_number"]: p["name"] for p in serializer.validated_data["players"]}
 
-        with transaction.atomic():
-            existing = {m.shirt_number: m for m in team.squad.select_for_update()}
-            team.squad.exclude(shirt_number__in=wanted).delete()
-            for number, name in wanted.items():
-                if number in existing:
-                    if existing[number].name != name:
-                        existing[number].name = name
-                        existing[number].save(update_fields=["name"])
-                else:
-                    SquadMember.objects.create(team=team, shirt_number=number, name=name)
+        try:
+            with transaction.atomic():
+                existing = {m.shirt_number: m for m in team.squad.select_for_update()}
+                team.squad.exclude(shirt_number__in=wanted).delete()
+                for number, name in wanted.items():
+                    if number in existing:
+                        if existing[number].name != name:
+                            existing[number].name = name
+                            existing[number].save(update_fields=["name"])
+                    else:
+                        SquadMember.objects.create(team=team, shirt_number=number, name=name)
+        except ProtectedError:
+            return error(
+                "A player you removed already has goals, cards or substitutions in a match, "
+                "so they must stay on the list.",
+                status.HTTP_409_CONFLICT,
+            )
         team.refresh_from_db()
         return Response(squad_body(team))

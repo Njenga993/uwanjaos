@@ -41,7 +41,6 @@ export const drawNextRound = (id) =>
 export const undoLastRound = (id) =>
   api.delete(`/api/manage/competitions/${id}/rounds/last/`, loose);
 
-
 // League player registrations
 export const listRegistrations = (competitionId, status = "") =>
   api.get(
@@ -50,3 +49,17 @@ export const listRegistrations = (competitionId, status = "") =>
   );
 export const reviewRegistration = (registrationId, status, note = "") =>
   api.post(`/api/manage/registrations/${registrationId}/review/`, { status, note }, loose);
+
+// Match events (goals, cards, substitutions) and Full time
+export const getMatchEvents = (fixtureId) =>
+  api.get(`/api/manage/fixtures/${fixtureId}/events/`, loose);
+export const addMatchEvent = (fixtureId, body) =>
+  api.post(`/api/manage/fixtures/${fixtureId}/events/`, body, loose);
+export const deleteMatchEvent = (eventId) =>
+  api.delete(`/api/manage/events/${eventId}/`, loose);
+export const fullTime = (fixtureId, pens = null) =>
+  api.post(
+    `/api/manage/fixtures/${fixtureId}/full-time/`,
+    pens ? { home_pens: pens.home, away_pens: pens.away } : {},
+    loose
+  );

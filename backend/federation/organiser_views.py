@@ -27,6 +27,7 @@ from accounts.permissions import (
     Authority,
 )
 from clubs.models import Team
+from matches.events import has_goal_events, score_from_events
 from matches.groups import group_tables
 from matches.knockout import draw_next_round, knockout_summary, undo_last_round
 from matches.models import Fixture
@@ -128,7 +129,7 @@ class CompetitionUpdateInput(serializers.Serializer):
 class ResultInput(serializers.Serializer):
     home_goals = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
     away_goals = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
-    # Knockout matches only: the penalty shoot-out score for a match that finished level.
+    # Knockout cups only: the penalty shoot-out score for a match that finished level.
     home_pens = serializers.IntegerField(
         min_value=0, max_value=99, allow_null=True, required=False, default=None
     )
@@ -403,7 +404,7 @@ class GenerateFixturesView(APIView):
 
 
 class DrawNextRoundView(APIView):
-    """Knockout cups and groups competitions: draw the next round (or the knockout stage)."""
+    """Knockout cups: draw the next round once every match has a winner."""
 
     permission_classes = [IsAuthenticated]
 
@@ -425,7 +426,7 @@ class DrawNextRoundView(APIView):
 
 
 class UndoLastRoundView(APIView):
-    """Throw away the newest draw, if no result is in it yet."""
+    """Knockout cups: throw away the newest draw, if no result is in yet."""
 
     permission_classes = [IsAuthenticated]
 
@@ -446,8 +447,52 @@ class UndoLastRoundView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+def record_result(fixture, home, away, home_pens, away_pens):
+    """
+    Apply the result rules and save the score. Shared by the typed result
+    (FixtureResultView) and Full time (matches.event_views). Returns the
+    Response to send back.
+    """
+    # Knockout matches: every cup match, and the stage matches of a groups competition.
+    is_knockout = fixture.competition.format == Competition.Format.CUP or bool(fixture.stage)
+    if fixture.group and fixture.competition.fixtures.exclude(stage="").exists():
+        # The knockout was seeded from the group tables: group results are frozen.
+        return error(
+            "The knockout stage has been drawn, so group results can no longer change. "
+            "Undo the knockout draw first.",
+            status.HTTP_409_CONFLICT,
+        )
+    if is_knockout:
+        # The next round was drawn from this round's winners: results are frozen.
+        if fixture.competition.fixtures.filter(round_number__gt=fixture.round_number).exists():
+            return error(
+                "The next round has already been drawn, so this result can no longer change. "
+                "Undo the latest draw first.",
+                status.HTTP_409_CONFLICT,
+            )
+        level = home is not None and home == away
+        if home_pens is not None:
+            if not level:
+                return error("A shoot-out is only recorded when the score is level.")
+            if home_pens == away_pens:
+                return error("A shoot-out must have a winner.")
+        elif level:
+            return error("Knockout matches cannot end level. Enter the penalty shoot-out score.")
+    elif home_pens is not None:
+        return error("Shoot-outs only apply to knockout matches.")
+
+    fixture.home_goals, fixture.away_goals = home, away
+    fixture.home_pens, fixture.away_pens = home_pens, away_pens
+    fixture.save()  # status follows the score
+    return Response(FixtureSerializer(fixture).data)
+
+
 class FixtureResultView(APIView):
-    """Record, correct or clear a match result."""
+    """
+    Record, correct or clear a match result by typing the score. When goals
+    have been entered as match events the score must agree with them (the
+    events decide); use Full time to take the score from the events.
+    """
 
     permission_classes = [IsAuthenticated]
 
@@ -470,39 +515,11 @@ class FixtureResultView(APIView):
         home, away = data["home_goals"], data["away_goals"]
         home_pens, away_pens = data["home_pens"], data["away_pens"]
 
-        # Knockout matches: every cup match, and the stage matches of a groups competition.
-        is_knockout = fixture.competition.format == Competition.Format.CUP or bool(fixture.stage)
-        if fixture.group and fixture.competition.fixtures.exclude(stage="").exists():
-            # The knockout was seeded from the group tables: group results are frozen.
-            return error(
-                "The knockout stage has been drawn, so group results can no longer change. "
-                "Undo the knockout draw first.",
-                status.HTTP_409_CONFLICT,
-            )
-        if is_knockout:
-            # The next round was drawn from this round's winners: results are frozen.
-            if fixture.competition.fixtures.filter(
-                round_number__gt=fixture.round_number
-            ).exists():
+        if home is not None and has_goal_events(fixture):
+            listed = score_from_events(fixture)
+            if (home, away) != listed:
                 return error(
-                    "The next round has already been drawn, so this result can no longer change. "
-                    "Undo the latest draw first.",
-                    status.HTTP_409_CONFLICT,
+                    f"The goals listed for this match make it {listed[0]}-{listed[1]}. "
+                    "Change the goals, or press Full time to use that score."
                 )
-            level = home is not None and home == away
-            if home_pens is not None:
-                if not level:
-                    return error("A shoot-out is only recorded when the score is level.")
-                if home_pens == away_pens:
-                    return error("A shoot-out must have a winner.")
-            elif level:
-                return error(
-                    "Knockout matches cannot end level. Enter the penalty shoot-out score."
-                )
-        elif home_pens is not None:
-            return error("Shoot-outs only apply to knockout matches.")
-
-        fixture.home_goals, fixture.away_goals = home, away
-        fixture.home_pens, fixture.away_pens = home_pens, away_pens
-        fixture.save()  # status follows the score
-        return Response(FixtureSerializer(fixture).data)
+        return record_result(fixture, home, away, home_pens, away_pens)

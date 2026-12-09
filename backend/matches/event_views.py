@@ -1,0 +1,161 @@
+"""
+Match events API for organisers and referees: goals, own goals, cards and
+substitutions, plus Full time (which turns the goals into the final score).
+"""
+
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from accounts.permissions import RESULT_ENTER, Authority
+from clubs.models import SquadMember
+from federation.organiser_views import error, record_result, require
+
+from .events import check_event, score_from_events, side_of, squad_for
+from .models import Fixture, MatchEvent
+from .serializers import FixtureSerializer
+
+FIXTURE_RELATED = (
+    "home_team__club",
+    "away_team__club",
+    "home_team__competition",
+    "away_team__competition",
+    "competition__organisation",
+    "competition__season__league__admin_unit",
+)
+
+
+def load_fixture(pk):
+    return get_object_or_404(Fixture.objects.select_related(*FIXTURE_RELATED), pk=pk)
+
+
+def member_body(member):
+    if member is None:
+        return None
+    return {
+        "id": member.id,
+        "name": member.name,
+        "shirt_number": member.shirt_number,
+        "player_id": member.player_id,
+    }
+
+
+def events_body(fixture, actions):
+    home_squad = squad_for(fixture.home_team)
+    away_squad = squad_for(fixture.away_team)
+    live_home, live_away = score_from_events(fixture)
+    events = fixture.events.select_related("member", "related")
+    return {
+        "fixture": FixtureSerializer(fixture).data,
+        "live_score": {"home": live_home, "away": live_away},
+        "goals_open": fixture.status != Fixture.Status.PLAYED,
+        "can_edit": RESULT_ENTER in actions,
+        "squads": {
+            "home": [member_body(m) for m in home_squad],
+            "away": [member_body(m) for m in away_squad],
+        },
+        "events": [
+            {
+                "id": e.id,
+                "kind": e.kind,
+                "kind_label": e.get_kind_display(),
+                "minute": e.minute,
+                "side": side_of(fixture, e.member),
+                "member": member_body(e.member),
+                "related": member_body(e.related),
+            }
+            for e in events
+        ],
+    }
+
+
+def _id_or_none(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+class FixtureEventsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        fixture = load_fixture(pk)
+        actions = require(Authority(request.user), fixture)
+        return Response(events_body(fixture, actions))
+
+    def post(self, request, pk):
+        fixture = load_fixture(pk)
+        actions = require(Authority(request.user), fixture, RESULT_ENTER)
+
+        kind = request.data.get("kind")
+        minute = request.data.get("minute")
+        if isinstance(minute, str) and minute.strip().isdigit():
+            minute = int(minute)
+
+        if kind in MatchEvent.GOAL_KINDS and fixture.status == Fixture.Status.PLAYED:
+            return error(
+                "This match is at full time, so goals cannot change. Reopen the match first.",
+                status.HTTP_409_CONFLICT,
+            )
+
+        eligible = {m.id: m for m in squad_for(fixture.home_team) + squad_for(fixture.away_team)}
+        member = eligible.get(_id_or_none(request.data.get("member")))
+        related = eligible.get(_id_or_none(request.data.get("related")))
+        if request.data.get("related") not in (None, "") and related is None:
+            return error("That player is not in either team's squad for this match.")
+
+        problem = check_event(fixture, kind, member, related, minute, set(eligible))
+        if problem:
+            return error(problem)
+
+        MatchEvent.objects.create(
+            fixture=fixture, kind=kind, minute=minute, member=member, related=related,
+            created_by=request.user,
+        )
+        return Response(events_body(fixture, actions), status=status.HTTP_201_CREATED)
+
+
+class EventDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        event = get_object_or_404(MatchEvent.objects.select_related("fixture"), pk=pk)
+        fixture = load_fixture(event.fixture_id)
+        require(Authority(request.user), fixture, RESULT_ENTER)
+        if event.kind in MatchEvent.GOAL_KINDS and fixture.status == Fixture.Status.PLAYED:
+            return error(
+                "This match is at full time, so goals cannot change. Reopen the match first.",
+                status.HTTP_409_CONFLICT,
+            )
+        event.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FullTimeView(APIView):
+    """Take the score from the goal events and mark the match played."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        fixture = load_fixture(pk)
+        require(Authority(request.user), fixture, RESULT_ENTER)
+        if fixture.status == Fixture.Status.PLAYED:
+            return error("This match is already at full time.", status.HTTP_409_CONFLICT)
+
+        home_pens = request.data.get("home_pens")
+        away_pens = request.data.get("away_pens")
+        try:
+            home_pens = None if home_pens in (None, "") else int(home_pens)
+            away_pens = None if away_pens in (None, "") else int(away_pens)
+        except (TypeError, ValueError):
+            return error("Enter the shoot-out scores as numbers.")
+        if (home_pens is None) != (away_pens is None):
+            return error("Enter both shoot-out scores, or neither.")
+
+        home, away = score_from_events(fixture)
+        with transaction.atomic():
+            return record_result(fixture, home, away, home_pens, away_pens)

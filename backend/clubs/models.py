@@ -1,47 +1,26 @@
 from django.db import models
 
-
 class Club(models.Model):
-    """Global: one club can enter competitions run by many organisations."""
-
     name = models.CharField(max_length=150)
     county = models.CharField(max_length=80, blank=True)
     home_venue = models.CharField(max_length=150, blank=True)
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
-
     class Meta:
         ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(fields=["name", "county"], name="uniq_club_name_per_county"),
-        ]
-
-    def __str__(self):
-        return self.name
-
+        constraints = [models.UniqueConstraint(fields=["name", "county"], name="uniq_club_name_per_county")]
 
 class Team(models.Model):
-    """A club's entry into one competition. Tenant is competition.organisation."""
-
     class Status(models.TextChoices):
         PENDING = "pending", "Pending approval"
         APPROVED = "approved", "Approved"
         REJECTED = "rejected", "Rejected"
-
     club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="teams")
-    competition = models.ForeignKey(
-        "federation.Competition", on_delete=models.CASCADE, related_name="teams"
-    )
-    status = models.CharField(
-        max_length=20, choices=Status.choices, default=Status.PENDING
-    )
+    competition = models.ForeignKey("federation.Competition", on_delete=models.CASCADE, related_name="teams")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
-
     class Meta:
         unique_together = ("club", "competition")
-
-    def __str__(self):
-        return f"{self.club.name} ({self.competition.name})"
 
 
 def player_photo_path(instance, filename):
@@ -119,22 +98,30 @@ class PlayerRegistration(models.Model):
         ]
 
 
-
 class SquadMember(models.Model):
-    """A name on a club's squad list for a tournament (cup or groups). No registration formalities."""
+    """
+    Someone who can appear in a match for a team (goals, cards, substitutions
+    point at this). Tournament entries get them from the squad list; league
+    entries get one for every approved player registration (see matches.events).
+    """
 
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="squad")
-    shirt_number = models.PositiveSmallIntegerField()
+    shirt_number = models.PositiveSmallIntegerField(null=True, blank=True)  # leagues may not have one
     name = models.CharField(max_length=60)
+    # League squad members link to the registered Player (and so to a profile page later).
+    player = models.ForeignKey(
+        Player, null=True, blank=True, on_delete=models.SET_NULL, related_name="squad_entries"
+    )
+    active = models.BooleanField(default=True)  # False once a league registration is withdrawn
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["shirt_number"]
+        ordering = ["shirt_number", "name"]
         constraints = [
             models.UniqueConstraint(fields=["team", "shirt_number"], name="uniq_shirt_per_squad"),
             models.CheckConstraint(
-                condition=models.Q(shirt_number__gte=1, shirt_number__lte=99),
+                condition=models.Q(shirt_number__isnull=True)
+                | models.Q(shirt_number__gte=1, shirt_number__lte=99),
                 name="shirt_number_between_1_and_99",
             ),
         ]
-        

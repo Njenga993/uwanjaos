@@ -3,8 +3,10 @@ import { useState } from "react";
 import { saveResult } from "../../api/organiser";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 import { formatKickoff } from "../../utils/format";
+import MatchEvents from "./MatchEvents";
 
 function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
+  const [showEvents, setShowEvents] = useState(false);
   const [home, setHome] = useState(fixture.home_goals ?? "");
   const [away, setAway] = useState(fixture.away_goals ?? "");
   const [homePens, setHomePens] = useState(fixture.home_pens ?? "");
@@ -73,7 +75,7 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
 
   return (
     <li className="fixture-row">
-        {fixture.group && <span className="chip spaced">{fixture.group}</span>}
+      {fixture.group && <span className="chip spaced">{fixture.group}</span>}
       <div className="fixture-teams">
         <span className="fixture-home">{fixture.home_team}</span>
         {editable ? (
@@ -153,7 +155,27 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
             )}
           </span>
         )}
+        {canEnter && (
+          <button className="btn small secondary" onClick={() => setShowEvents(true)}>
+            Match events
+          </button>
+        )}
       </div>
+      {showEvents && (
+        <MatchEvents
+          fixture={fixture}
+          isCup={isCup}
+          frozen={frozen}
+          onClose={() => setShowEvents(false)}
+          onFixtureChanged={(updated) => {
+            onSaved(updated);
+            setHome(updated.home_goals ?? "");
+            setAway(updated.away_goals ?? "");
+            setHomePens(updated.home_pens ?? "");
+            setAwayPens(updated.away_pens ?? "");
+          }}
+        />
+      )}
       {message && <p className="field-error">{message}</p>}
     </li>
   );
