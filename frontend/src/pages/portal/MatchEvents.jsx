@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   addMatchEvent,
+  awardWalkover,
   deleteMatchEvent,
   fullTime,
   getMatchEvents,
@@ -122,6 +123,12 @@ export default function MatchEvents({ fixture, isCup, frozen, onClose, onFixture
     run(() => fullTime(fixture.id, pens), (res) => onFixtureChanged(res.data));
   }
 
+  function onWalkover(winner) {
+    const name = winner === "home" ? current.home_team : current.away_team;
+    if (!window.confirm(`Award ${name} a 2-0 walkover win? The other team did not turn up.`)) return;
+    run(() => awardWalkover(fixture.id, winner), (res) => onFixtureChanged(res.data));
+  }
+
   function onReopen() {
     run(() => saveResult(fixture.id, null, null, null), (res) => onFixtureChanged(res.data));
   }
@@ -136,7 +143,9 @@ export default function MatchEvents({ fixture, isCup, frozen, onClose, onFixture
           {current.home_team} {data.live_score.home} - {data.live_score.away} {current.away_team}
         </h3>
         <p className="muted">
-          {played
+          {current.walkover
+            ? "Walkover: the result was awarded 2-0. Reopen the match to change it."
+            : played
             ? "Full time. Goals are locked. Cards and substitutions can still be corrected."
             : "In progress. The score follows the goals you add."}
         </p>
@@ -241,6 +250,19 @@ export default function MatchEvents({ fixture, isCup, frozen, onClose, onFixture
             <button className="btn" disabled={busy} onClick={onFullTime}>
               Full time: {data.live_score.home} - {data.live_score.away}
             </button>
+          </div>
+        )}
+        {canEdit && !played && data.events.length === 0 && (
+          <div className="event-fulltime">
+            <span className="muted">Other team did not turn up?</span>
+            <span className="button-row">
+              <button className="btn small secondary" disabled={busy} onClick={() => onWalkover("home")}>
+                Walkover: {current.home_team} win 2-0
+              </button>
+              <button className="btn small secondary" disabled={busy} onClick={() => onWalkover("away")}>
+                Walkover: {current.away_team} win 2-0
+              </button>
+            </span>
           </div>
         )}
         {canEdit && played && (

@@ -20,7 +20,7 @@ from django.conf.urls.static import static
 
 from clubs.squad_views import SquadView
 
-from matches.event_views import FixtureEventsView, EventDetailView, FullTimeView
+from matches.event_views import FixtureEventsView, EventDetailView, FullTimeView, WalkoverView, MatchReportView
 
 from clubs.portal_views import (
     ClubCreateView,
@@ -85,5 +85,7 @@ urlpatterns = [
    path("api/manage/fixtures/<int:pk>/events/", FixtureEventsView.as_view()),
    path("api/manage/fixtures/<int:pk>/full-time/", FullTimeView.as_view()),
    path("api/manage/events/<int:pk>/", EventDetailView.as_view()),
+   path("api/manage/fixtures/<int:pk>/walkover/", WalkoverView.as_view()),
+   path("api/fixtures/<int:pk>/report/", MatchReportView.as_view()),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

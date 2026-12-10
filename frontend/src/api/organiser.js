@@ -63,3 +63,11 @@ export const fullTime = (fixtureId, pens = null) =>
     pens ? { home_pens: pens.home, away_pens: pens.away } : {},
     loose
   );
+
+// Walkover: the other team did not turn up, so the named side is awarded 2-0.
+export const awardWalkover = (fixtureId, winner) =>
+  api.post(`/api/manage/fixtures/${fixtureId}/walkover/`, { winner }, loose);
+
+// Public match report (no account needed).
+export const getMatchReport = (fixtureId) =>
+  api.get(`/api/fixtures/${fixtureId}/report/`, loose);

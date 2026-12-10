@@ -4,9 +4,10 @@ substitutions, plus Full time (which turns the goals into the final score).
 """
 
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -159,3 +160,59 @@ class FullTimeView(APIView):
         home, away = score_from_events(fixture)
         with transaction.atomic():
             return record_result(fixture, home, away, home_pens, away_pens)
+
+
+class WalkoverView(APIView):
+    """The other team did not turn up: award the named side a 2-0 win."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        fixture = load_fixture(pk)
+        require(Authority(request.user), fixture, RESULT_ENTER)
+        winner = request.data.get("winner")
+        if winner not in ("home", "away"):
+            return error("Choose which team is awarded the win.")
+        if fixture.status == Fixture.Status.PLAYED:
+            return error(
+                "This match already has a result. Reopen it before awarding a walkover.",
+                status.HTTP_409_CONFLICT,
+            )
+        if fixture.events.exists():
+            return error(
+                "This match already has events. Remove them first, or press Full time to play it normally.",
+                status.HTTP_409_CONFLICT,
+            )
+        home, away = (2, 0) if winner == "home" else (0, 2)
+        with transaction.atomic():
+            return record_result(fixture, home, away, None, None, walkover=winner)
+
+
+class MatchReportView(APIView):
+    """Public match report for a finished match. No account needed."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        fixture = load_fixture(pk)
+        if fixture.status != Fixture.Status.PLAYED:
+            raise Http404
+        events = fixture.events.select_related("member", "related")
+        return Response(
+            {
+                "fixture": FixtureSerializer(fixture).data,
+                "events": [
+                    {
+                        "id": e.id,
+                        "kind": e.kind,
+                        "minute": e.minute,
+                        "side": side_of(fixture, e.member),
+                        "player": e.member.name,
+                        "shirt_number": e.member.shirt_number,
+                        "player_id": e.member.player_id,
+                        "related": e.related.name if e.related else None,
+                    }
+                    for e in events
+                ],
+            }
+        )

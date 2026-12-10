@@ -24,6 +24,9 @@ class Fixture(models.Model):
     group = models.CharField(max_length=20, blank=True)
     home_pens = models.PositiveIntegerField(null=True, blank=True)
     away_pens = models.PositiveIntegerField(null=True, blank=True)
+    # Walkover: the other team did not show up. The team named here is awarded
+    # a 2-0 win (so 3 points and 2 goals in the tables). Empty for normal matches.
+    walkover = models.CharField(max_length=4, blank=True, choices=[("home", "Home"), ("away", "Away")])
     class Meta:
         ordering = ["round_number", "kickoff"]
         constraints = [
@@ -39,6 +42,9 @@ class Fixture(models.Model):
         # A shoot-out only exists for a level, played match.
         if self.home_goals is None or self.away_goals is None or self.home_goals != self.away_goals:
             self.home_pens = self.away_pens = None
+        # A walkover only exists for a played match.
+        if self.status != self.Status.PLAYED:
+            self.walkover = ""
         super().save(*args, **kwargs)
 
 

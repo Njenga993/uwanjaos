@@ -382,3 +382,104 @@ class EventPermissionTests(EventsCase):
     def test_unknown_fixture_and_event(self):
         self.assertEqual(self.call("get", "/api/manage/fixtures/99999/events/", self.owner()).status_code, 404)
         self.assertEqual(self.call("delete", "/api/manage/events/99999/", self.owner()).status_code, 404)
+
+
+class WalkoverTests(EventsCase):
+    def walkover(self, winner, fixture=None, user=None):
+        return self.call("post", f"/api/manage/fixtures/{(fixture or self.match).id}/walkover/",
+                         user or self.owner(), {"winner": winner})
+
+    def test_home_walkover_is_a_2_0_win(self):
+        response = self.walkover("home")
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual((body["home_goals"], body["away_goals"], body["status"], body["walkover"]),
+                         (2, 0, "played", "home"))
+
+    def test_away_walkover(self):
+        body = self.walkover("away").json()
+        self.assertEqual((body["home_goals"], body["away_goals"], body["walkover"]), (0, 2, "away"))
+
+    def test_winner_must_be_chosen(self):
+        self.assertEqual(self.walkover("both").status_code, 400)
+        self.assertEqual(self.call("post", f"/api/manage/fixtures/{self.match.id}/walkover/",
+                                   self.owner(), {}).status_code, 400)
+
+    def test_cannot_overwrite_a_played_match(self):
+        self.walkover("home")
+        self.assertEqual(self.walkover("away").status_code, 409)
+
+    def test_refused_when_events_exist(self):
+        self.add("yellow", self.home(1), 5)
+        self.assertEqual(self.walkover("home").status_code, 409)
+
+    def test_walkover_advances_the_winner_in_a_cup(self):
+        for fixture in self.fixtures:
+            self.assertEqual(self.walkover("away", fixture).status_code, 200)
+        self.assertEqual(self.draw(self.competition).status_code, 201)
+
+    def test_reopen_clears_the_walkover(self):
+        self.walkover("home")
+        body = self.score(self.match, None, None).json()
+        self.assertEqual((body["status"], body["walkover"]), ("scheduled", ""))
+        self.assertEqual(Fixture.objects.get(pk=self.match.pk).walkover, "")
+
+    def test_typed_score_replaces_the_walkover(self):
+        self.walkover("home")
+        body = self.score(self.match, 3, 1).json()
+        self.assertEqual((body["home_goals"], body["walkover"]), (3, ""))
+
+    def test_goals_are_locked_on_a_walkover(self):
+        self.walkover("home")
+        self.assertEqual(self.add("goal", self.home(1), 5).status_code, 409)
+
+    def test_walkover_counts_as_a_win_in_the_group_table(self):
+        from matches.groups import group_tables
+
+        competition = self.league_comp("WO Groups", teams=6)
+        from federation.models import Competition
+        competition.format = Competition.Format.GROUPS_KNOCKOUT
+        competition.save()
+        self.gen(competition)
+        fixture = competition.fixtures.first()
+        self.assertEqual(self.walkover("home", fixture).status_code, 200)
+        rows = [r for g in group_tables(competition)["groups"] for r in g["rows"]]
+        winner = next(r for r in rows if r["team_id"] == fixture.home_team_id)
+        loser = next(r for r in rows if r["team_id"] == fixture.away_team_id)
+        self.assertEqual((winner["points"], winner["goals_for"], winner["won"]), (3, 2, 1))
+        self.assertEqual((loser["points"], loser["goals_against"], loser["lost"]), (0, 2, 1))
+
+    def test_permissions(self):
+        mombasa = self.grant("wo@x.test", Role.COUNTY_ADMIN, organisation=self.fkf, admin_unit=self.mombasa)
+        self.assertEqual(self.walkover("home", user=mombasa).status_code, 404)
+        manager = self.grant("wom@x.test", Role.CLUB_ADMIN, club=self.match.home_team.club)
+        self.assertEqual(self.walkover("home", user=manager).status_code, 404)
+        self.assertEqual(self.walkover("home", user=self.referee()).status_code, 200)
+
+
+class MatchReportTests(EventsCase):
+    def report(self, fixture=None):
+        self.client.logout()
+        return self.client.get(f"/api/fixtures/{(fixture or self.match).id}/report/")
+
+    def test_report_is_public_once_played(self):
+        self.add("goal", self.home(1), 12, related=self.home(2))
+        self.add("yellow", self.away(1), 30)
+        self.full_time()
+        response = self.report()
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual((body["fixture"]["home_goals"], body["fixture"]["away_goals"]), (1, 0))
+        self.assertEqual([e["kind"] for e in body["events"]], ["goal", "yellow"])
+        self.assertEqual(body["events"][0]["related"], self.home(2).name)
+        self.assertEqual(body["events"][0]["side"], "home")
+
+    def test_no_report_before_the_match_is_played(self):
+        self.assertEqual(self.report().status_code, 404)
+        self.assertEqual(self.client.get("/api/fixtures/99999/report/").status_code, 404)
+
+    def test_walkover_report_has_no_events(self):
+        self.call("post", f"/api/manage/fixtures/{self.match.id}/walkover/", self.owner(), {"winner": "home"})
+        body = self.report().json()
+        self.assertEqual(body["events"], [])
+        self.assertEqual(body["fixture"]["walkover"], "home")

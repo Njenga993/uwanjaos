@@ -447,7 +447,7 @@ class UndoLastRoundView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-def record_result(fixture, home, away, home_pens, away_pens):
+def record_result(fixture, home, away, home_pens, away_pens, walkover=""):
     """
     Apply the result rules and save the score. Shared by the typed result
     (FixtureResultView) and Full time (matches.event_views). Returns the
@@ -483,6 +483,7 @@ def record_result(fixture, home, away, home_pens, away_pens):
 
     fixture.home_goals, fixture.away_goals = home, away
     fixture.home_pens, fixture.away_pens = home_pens, away_pens
+    fixture.walkover = walkover  # any typed score or Full time replaces a walkover
     fixture.save()  # status follows the score
     return Response(FixtureSerializer(fixture).data)
 

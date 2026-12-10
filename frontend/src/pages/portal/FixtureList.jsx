@@ -4,9 +4,11 @@ import { saveResult } from "../../api/organiser";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 import { formatKickoff } from "../../utils/format";
 import MatchEvents from "./MatchEvents";
+import MatchReport from "./MatchReport";
 
 function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
   const [showEvents, setShowEvents] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const [home, setHome] = useState(fixture.home_goals ?? "");
   const [away, setAway] = useState(fixture.away_goals ?? "");
   const [homePens, setHomePens] = useState(fixture.home_pens ?? "");
@@ -72,6 +74,7 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
         ? ` (${fixture.home_pens}-${fixture.away_pens} pens)`
         : "")
     : "v";
+  const staticText = played && fixture.walkover ? `${staticScore} (walkover)` : staticScore;
 
   return (
     <li className="fixture-row">
@@ -99,10 +102,26 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
             />
           </span>
         ) : (
-          <span className="score-static">{staticScore}</span>
+          played ? (
+            <button
+              type="button"
+              className="score-static score-link"
+              title="Open the match report"
+              onClick={() => setShowReport(true)}
+            >
+              {staticText}
+            </button>
+          ) : (
+            <span className="score-static">{staticScore}</span>
+          )
         )}
         <span className="fixture-away">{fixture.away_team}</span>
       </div>
+      {played && editable && (
+        <button type="button" className="link-button" onClick={() => setShowReport(true)}>
+          Match report
+        </button>
+      )}
 
       {editable && needsShootout && (
         <div className="shootout">
@@ -161,6 +180,7 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
           </button>
         )}
       </div>
+      {showReport && <MatchReport fixtureId={fixture.id} onClose={() => setShowReport(false)} />}
       {showEvents && (
         <MatchEvents
           fixture={fixture}
