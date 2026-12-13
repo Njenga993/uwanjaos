@@ -189,3 +189,48 @@ class StatusAndPermissionTests(PaymentCase):
         self.assertEqual(body["payment_status"], "paid")
         payment.refresh_from_db()
         self.assertTrue(payment.mpesa_receipt.startswith("SIM"))
+
+
+class WithdrawTests(PaymentCase):
+    def setUp(self):
+        super().setUp()
+        # A competition with no fixtures yet: only then may a club withdraw.
+        open_comp = self.cup(4, "Open Cup")
+        open_comp.entry_fee_cents = 50000
+        open_comp.save()
+        self.team = open_comp.teams.first()
+        self.manager = self.grant("wd@x.test", Role.CLUB_ADMIN, club=self.team.club)
+
+    def withdraw(self):
+        return self.call("delete", f"/api/clubs/{self.team.club_id}/entries/{self.team.id}/", self.manager)
+
+    def test_unpaid_entry_with_a_cancelled_attempt_can_be_withdrawn(self):
+        self.start()
+        self.callback(callback_body("ws_CO_1", code=1032))
+        self.assertEqual(self.withdraw().status_code, 204)
+        self.assertFalse(Team.objects.filter(pk=self.team.pk).exists())
+        self.assertFalse(Payment.objects.exists())
+
+    def test_paid_entry_cannot_be_withdrawn_and_keeps_its_record(self):
+        self.start()
+        self.callback(callback_body("ws_CO_1"))
+        response = self.withdraw()
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("paid", response.json()["detail"])
+        self.assertTrue(Team.objects.filter(pk=self.team.pk).exists())
+        self.assertEqual(Payment.objects.count(), 1)
+        entry = self.call("get", f"/api/clubs/{self.team.club_id}/", self.manager).json()["entries"][0]
+        self.assertFalse(entry["can_withdraw"])
+
+    def test_cannot_withdraw_while_a_prompt_is_waiting(self):
+        self.start()
+        self.assertEqual(self.withdraw().status_code, 409)
+        self.assertEqual(Payment.objects.count(), 1)
+
+    def test_old_unanswered_prompt_does_not_block_withdrawal(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        payment = self.start()
+        Payment.objects.filter(pk=payment.pk).update(created_at=timezone.now() - timedelta(minutes=30))
+        self.assertEqual(self.withdraw().status_code, 204)

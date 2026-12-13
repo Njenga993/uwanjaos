@@ -5,10 +5,13 @@ Same rules as the organiser API: ask accounts.permissions what this user may
 do, answer 404 for "no access at all" and 403 for "may look, may not do this".
 """
 
+from datetime import timedelta
+
 from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -145,7 +148,7 @@ class ClubDetailView(APIView):
                 "id": t.id,
                 "status": t.status,
                 "status_label": t.get_status_display(),
-                "can_withdraw": t.fixture_count == 0,
+                "can_withdraw": t.fixture_count == 0 and payment_status(t) != "paid",
                 "payment_status": payment_status(t),
                 "competition": {
                     "id": t.competition_id,
@@ -264,5 +267,23 @@ class ClubEntryDetailView(APIView):
                 "Contact the organiser.",
                 status.HTTP_409_CONFLICT,
             )
-        team.delete()
+        # Money records are never thrown away. A paid entry stays; an unpaid one
+        # can go, but not while a payment prompt may still be answered on a phone.
+        if team.payments.filter(status="paid").exists():
+            return error(
+                "This entry's fee is already paid, so it cannot be withdrawn here. "
+                "Contact the organiser about a refund.",
+                status.HTTP_409_CONFLICT,
+            )
+        waiting = team.payments.filter(
+            status="pending", created_at__gte=timezone.now() - timedelta(minutes=10)
+        )
+        if waiting.exists():
+            return error(
+                "A payment is waiting for the phone. Finish or cancel it, then try again.",
+                status.HTTP_409_CONFLICT,
+            )
+        with transaction.atomic():
+            team.payments.all().delete()  # cancelled, failed or expired attempts only
+            team.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
