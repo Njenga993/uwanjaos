@@ -483,3 +483,70 @@ class MatchReportTests(EventsCase):
         body = self.report().json()
         self.assertEqual(body["events"], [])
         self.assertEqual(body["fixture"]["walkover"], "home")
+
+
+class PublicStatsTests(EventsCase):
+    def scorers(self):
+        self.client.logout()
+        return self.client.get(f"/api/competitions/{self.competition.id}/top-scorers/")
+
+    def test_top_scorers_ranked_and_public(self):
+        self.add("goal", self.home(1), 5, related=self.home(2))
+        self.add("goal", self.home(1), 50)
+        self.add("goal", self.away(1), 60)
+        self.add("own_goal", self.away(2), 70)          # own goals never credit the player
+        self.add("yellow", self.home(1), 80)
+        self.full_time()
+        response = self.scorers()
+        self.assertEqual(response.status_code, 200)
+        rows = response.json()["scorers"]
+        self.assertEqual([(r["name"], r["goals"], r["rank"]) for r in rows],
+                         [(self.home(1).name, 2, 1), (self.away(1).name, 1, 2)])
+        self.assertEqual(rows[0]["yellow"], 1)
+        assisted = self.client.get(f"/api/players/{self.home(2).id}/profile/").json()
+        self.assertEqual(assisted["totals"]["assists"], 1)
+
+    def test_ties_share_a_rank(self):
+        self.add("goal", self.home(1), 5)
+        self.add("goal", self.away(1), 6)
+        self.full_time(home_pens=3, away_pens=1)
+        ranks = [r["rank"] for r in self.scorers().json()["scorers"]]
+        self.assertEqual(ranks, [1, 1])
+
+    def test_only_played_matches_count(self):
+        self.add("goal", self.home(1), 5)               # match not at full time yet
+        self.assertEqual(self.scorers().json()["scorers"], [])
+
+    def test_profile_totals_and_privacy(self):
+        player = Player.objects.create(
+            club=self.match.home_team.club, first_name="Kid", last_name="Junior",
+            date_of_birth="2015-01-01", id_type="birth_certificate", id_number="BC1",
+            photo="players/x.png", position="FW",
+        )
+        member = SquadMember.objects.create(team=self.match.home_team, name="Kid Junior", player=player)
+        self.add("goal", member, 9)
+        self.full_time()
+        self.client.logout()
+        body = self.client.get(f"/api/players/{member.id}/profile/").json()
+        self.assertEqual(body["totals"]["goals"], 1)
+        self.assertIsNone(body["photo"])               # under 18: no photo
+        self.assertIsNone(body["age"])
+        self.assertNotIn("id_number", body)
+        self.assertEqual(body["recent"][0]["kind"], "goal")
+
+    def test_adult_profile_shows_photo_and_age(self):
+        player = Player.objects.create(
+            club=self.match.home_team.club, first_name="Adult", last_name="Player",
+            date_of_birth="1995-01-01", id_type="national_id", id_number="N1",
+            photo="players/y.png", position="MF",
+        )
+        member = SquadMember.objects.create(team=self.match.home_team, name="Adult Player", player=player)
+        self.client.logout()
+        body = self.client.get(f"/api/players/{member.id}/profile/").json()
+        self.assertTrue(body["photo"].endswith("players/y.png"))
+        self.assertGreaterEqual(body["age"], 30)
+        self.assertEqual(body["position"], "Midfielder")
+
+    def test_unknown_ids_are_404(self):
+        self.assertEqual(self.client.get("/api/players/99999/profile/").status_code, 404)
+        self.assertEqual(self.client.get("/api/competitions/99999/top-scorers/").status_code, 404)

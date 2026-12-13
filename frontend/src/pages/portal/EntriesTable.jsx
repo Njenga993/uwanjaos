@@ -38,13 +38,14 @@ export default function EntriesTable({ teams, canReview, locked, onChanged }) {
               <th>Club</th>
               <th>County</th>
               <th>Status</th>
+              <th>Entry fee</th>
               {canReview && <th aria-label="Actions" />}
             </tr>
           </thead>
           <tbody>
             {teams.map((t) => (
               <tr key={t.id}>
-                                <td>
+                <td>
                   {t.club.name}
                   {!t.club.is_verified && <span className="chip warn spaced">Unverified</span>}
                 </td>
@@ -53,6 +54,15 @@ export default function EntriesTable({ teams, canReview, locked, onChanged }) {
                   <span className={`chip ${t.status === "pending" ? "warn" : t.status === "rejected" ? "bad" : ""}`}>
                     {t.status_label}
                   </span>
+                </td>
+                <td>
+                  {t.payment_status === "free" ? (
+                    <span className="muted">No fee</span>
+                  ) : (
+                    <span className={`chip ${t.payment_status === "paid" ? "good" : "warn"}`}>
+                      {t.payment_status === "paid" ? "Paid" : t.payment_status === "pending" ? "Awaiting payment" : "Unpaid"}
+                    </span>
+                  )}
                 </td>
                 {canReview && (
                   <td className="actions">

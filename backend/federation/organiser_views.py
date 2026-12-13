@@ -34,6 +34,7 @@ from matches.models import Fixture
 from matches.serializers import FixtureSerializer
 from matches.services import generate_fixtures
 from organisations.models import Organisation
+from payments.services import payment_status
 
 from .models import Competition, Season
 
@@ -282,6 +283,7 @@ class CompetitionManageView(APIView):
                 },
                 "status": t.status,
                 "status_label": t.get_status_display(),
+                "payment_status": payment_status(t),
             }
             for t in teams
         ]

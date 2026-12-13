@@ -315,3 +315,24 @@ table.standings { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 
 .score-link { background: none; border: 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; color: inherit; padding: 0 6px; }
 .link-button { background: none; border: 0; padding: 0; color: #14532d; text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85rem; }
+
+
+/* Public player profile and top scorers (Step 13d) */
+.profile-head { display: flex; gap: 16px; align-items: center; margin-bottom: 12px; }
+.stat-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.stat { display: grid; justify-items: center; min-width: 72px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.stat strong { font-size: 1.5rem; }
+
+/* M-Pesa entry fee (Step 11b) */
+.entry-row { flex-wrap: wrap; }
+.entry-pay { flex-basis: 100%; }
+.pay-entry { margin-top: 8px; }
+.pay-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.pay-form label { display: grid; gap: 4px; font-size: 0.85rem; }
+.pay-form input { font: inherit; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
+
+
+/* Public competition tabs */
+.comp-nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; border-bottom: 1px solid var(--border); }
+.comp-nav a { padding: 8px 12px; text-decoration: none; color: inherit; border-bottom: 3px solid transparent; }
+.comp-nav a.active { border-bottom-color: #14532d; font-weight: 700; }

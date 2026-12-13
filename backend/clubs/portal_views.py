@@ -19,7 +19,10 @@ from accounts.models import Membership
 from accounts.permissions import CLUB_MANAGE, ENTRY_APPLY, Authority
 from federation.models import Competition
 
+from payments.services import payment_status
+
 from .kenya import COUNTIES
+
 from .models import Club, Team
 
 MAX_CLUBS_PER_USER = 3
@@ -143,6 +146,7 @@ class ClubDetailView(APIView):
                 "status": t.status,
                 "status_label": t.get_status_display(),
                 "can_withdraw": t.fixture_count == 0,
+                "payment_status": payment_status(t),
                 "competition": {
                     "id": t.competition_id,
                     "name": t.competition.name,

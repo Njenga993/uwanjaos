@@ -1,0 +1,191 @@
+import os
+from unittest import mock
+
+from accounts.models import Membership
+from clubs.models import Team
+from federation.test_events_api import EventsCase
+
+from . import daraja
+from .models import Payment
+
+Role = Membership.Role
+ENV = {
+    "MPESA_MODE": "sandbox", "MPESA_CONSUMER_KEY": "k", "MPESA_CONSUMER_SECRET": "s",
+    "MPESA_SHORTCODE": "174379", "MPESA_PASSKEY": "pk",
+    "MPESA_CALLBACK_BASE_URL": "https://example.test", "MPESA_CALLBACK_TOKEN": "tok123",
+}
+
+
+def callback_body(checkout_id, code=0, amount=500, receipt="QWE123"):
+    body = {"MerchantRequestID": "m", "CheckoutRequestID": checkout_id, "ResultCode": code,
+            "ResultDesc": "ok" if code == 0 else "Request cancelled by user"}
+    if code == 0:
+        body["CallbackMetadata"] = {"Item": [
+            {"Name": "Amount", "Value": amount}, {"Name": "MpesaReceiptNumber", "Value": receipt},
+            {"Name": "PhoneNumber", "Value": 254712345678}]}
+    return {"Body": {"stkCallback": body}}
+
+
+class PaymentCase(EventsCase):
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.dict(os.environ, ENV)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.competition.entry_fee_cents = 50000   # KES 500
+        self.competition.save()
+        self.team = self.match.home_team
+        self.manager = self.grant("pay@x.test", Role.CLUB_ADMIN, club=self.team.club)
+
+    def pay_url(self, team=None):
+        team = team or self.team
+        return f"/api/clubs/{team.club_id}/entries/{team.id}/payment/"
+
+    def pay(self, phone="0712345678", user=None, team=None):
+        return self.call("post", self.pay_url(team), user or self.manager, {"phone": phone})
+
+    def start(self, checkout="ws_CO_1"):
+        with mock.patch("payments.daraja.stk_push", return_value=("mer1", checkout)):
+            response = self.pay()
+        self.assertEqual(response.status_code, 201, response.content)
+        return Payment.objects.get()
+
+    def callback(self, body, token="tok123"):
+        self.client.logout()
+        return self.client.post(f"/api/mpesa/callback/{token}/", body, content_type="application/json")
+
+
+class PhoneTests(PaymentCase):
+    def test_normalise(self):
+        for raw, want in [("0712345678", "254712345678"), ("+254 712 345 678", "254712345678"),
+                          ("254112345678", "254112345678"), ("0112345678", "254112345678")]:
+            self.assertEqual(daraja.normalise_phone(raw), want)
+        for bad in ["", "123", "0812345678", "07123456789", None, "abcdefghij"]:
+            self.assertIsNone(daraja.normalise_phone(bad))
+
+
+class InitiateTests(PaymentCase):
+    def test_push_creates_a_pending_payment(self):
+        payment = self.start()
+        self.assertEqual((payment.status, payment.phone, payment.amount_cents),
+                         ("pending", "254712345678", 50000))
+        self.assertEqual(payment.checkout_request_id, "ws_CO_1")
+        body = self.call("get", self.pay_url(), self.manager).json()
+        self.assertEqual(body["payment_status"], "pending")
+        self.assertEqual(body["fee_kes"], 500)
+
+    def test_push_sends_the_right_amount_and_phone(self):
+        with mock.patch("payments.daraja.stk_push", return_value=("m", "c")) as push:
+            self.pay("0712345678")
+        self.assertEqual(push.call_args.args[:2], ("254712345678", 500))
+
+    def test_bad_phone_is_refused(self):
+        with mock.patch("payments.daraja.stk_push") as push:
+            self.assertEqual(self.pay("12345").status_code, 400)
+        push.assert_not_called()
+
+    def test_free_competition_has_nothing_to_pay(self):
+        self.competition.entry_fee_cents = 0
+        self.competition.save()
+        self.assertEqual(self.pay().status_code, 400)
+        self.assertEqual(self.call("get", self.pay_url(), self.manager).json()["payment_status"], "free")
+
+    def test_double_tap_is_blocked(self):
+        self.start()
+        with mock.patch("payments.daraja.stk_push", return_value=("m2", "c2")) as push:
+            self.assertEqual(self.pay().status_code, 409)
+        push.assert_not_called()
+
+    def test_already_paid_cannot_pay_again(self):
+        self.start()
+        self.callback(callback_body("ws_CO_1"))
+        self.assertEqual(self.pay().status_code, 409)
+
+    def test_safaricom_failure_is_reported_and_nothing_saved(self):
+        with mock.patch("payments.daraja.stk_push", side_effect=daraja.DarajaError("down")):
+            response = self.pay()
+        self.assertEqual(response.status_code, 502)
+        self.assertFalse(Payment.objects.exists())
+
+    def test_rejected_entry_cannot_pay(self):
+        Team.objects.filter(pk=self.team.pk).update(status="rejected")
+        self.assertEqual(self.pay().status_code, 400)
+
+    def test_missing_settings_gives_503(self):
+        with mock.patch.dict(os.environ, {"MPESA_CONSUMER_KEY": ""}):
+            with mock.patch("payments.config._load_env_file", return_value={}):
+                self.assertEqual(self.pay().status_code, 503)
+
+
+class CallbackTests(PaymentCase):
+    def test_success_marks_paid_with_receipt(self):
+        payment = self.start()
+        self.assertEqual(self.callback(callback_body("ws_CO_1")).status_code, 200)
+        payment.refresh_from_db()
+        self.assertEqual((payment.status, payment.mpesa_receipt), ("paid", "QWE123"))
+        self.assertIsNotNone(payment.paid_at)
+
+    def test_cancelled_and_failed(self):
+        payment = self.start()
+        self.callback(callback_body("ws_CO_1", code=1032))
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, "cancelled")
+        self.assertEqual(self.call("get", self.pay_url(), self.manager).json()["payment_status"], "unpaid")
+
+    def test_wrong_amount_is_not_accepted_as_paid(self):
+        payment = self.start()
+        self.callback(callback_body("ws_CO_1", amount=5))
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, "failed")
+
+    def test_replayed_callback_changes_nothing(self):
+        payment = self.start()
+        self.callback(callback_body("ws_CO_1"))
+        self.callback(callback_body("ws_CO_1", code=1032))
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, "paid")
+
+    def test_wrong_token_is_404_and_changes_nothing(self):
+        payment = self.start()
+        self.assertEqual(self.callback(callback_body("ws_CO_1"), token="nope").status_code, 404)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, "pending")
+
+    def test_unknown_payment_and_bad_payload_are_harmless(self):
+        self.assertEqual(self.callback(callback_body("ghost")).status_code, 200)
+        self.assertEqual(self.callback({"nope": 1}).status_code, 400)
+
+
+class StatusAndPermissionTests(PaymentCase):
+    def test_entry_lists_show_payment_status(self):
+        self.assertEqual(self.call("get", f"/api/clubs/{self.team.club_id}/", self.manager).json()
+                         ["entries"][0]["payment_status"], "unpaid")
+        self.start()
+        self.callback(callback_body("ws_CO_1"))
+        organiser = self.call("get", f"/api/manage/competitions/{self.competition.id}/", self.owner()).json()
+        statuses = {t["club"]["id"]: t["payment_status"] for t in organiser["teams"]}
+        self.assertEqual(statuses[self.team.club_id], "paid")
+        self.assertIn("unpaid", statuses.values())
+
+    def test_coach_cannot_pay_and_strangers_get_404(self):
+        coach = self.grant("coach@x.test", Role.COACH, club=self.team.club)
+        self.assertEqual(self.pay(user=coach).status_code, 403)
+        other = self.fixtures[1].home_team
+        self.assertEqual(self.pay(user=self.manager, team=other).status_code, 404)
+
+    def test_simulation_is_off_by_default(self):
+        payment = self.start()
+        url = f"{self.pay_url()}{payment.id}/simulate/"
+        self.assertEqual(self.call("post", url, self.manager, {"success": True}).status_code, 404)
+
+    def test_simulate_mode_full_flow(self):
+        with mock.patch.dict(os.environ, {"MPESA_MODE": "simulate"}):
+            with mock.patch("payments.daraja.stk_push") as push:
+                self.assertEqual(self.pay().status_code, 201)
+            push.assert_not_called()
+            payment = Payment.objects.get()
+            url = f"{self.pay_url()}{payment.id}/simulate/"
+            body = self.call("post", url, self.manager, {"success": True}).json()
+        self.assertEqual(body["payment_status"], "paid")
+        payment.refresh_from_db()
+        self.assertTrue(payment.mpesa_receipt.startswith("SIM"))

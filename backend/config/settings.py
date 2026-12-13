@@ -23,7 +23,13 @@ SECRET_KEY = os.getenv(
 
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = []
+# localhost for development, plus ngrok so Safaricom can reach the M-Pesa callback.
+# The leading dot allows any ngrok-free.dev address, so a new tunnel needs no edit.
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    '.ngrok-free.dev',
+]
 
 
 # Application definition
@@ -39,7 +45,7 @@ INSTALLED_APPS = [
     # Third party
     'rest_framework',
     'corsheaders',
-     'allauth',
+    'allauth',
     'allauth.account',
     'allauth.headless',
 
@@ -49,6 +55,7 @@ INSTALLED_APPS = [
     'federation',
     'clubs',
     'matches',
+    'payments',
 ]
 
 MIDDLEWARE = [
@@ -144,7 +151,8 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-# CORS: allow the React dev server to call the API
+# CORS: allow the React dev server to call the API.
+# (The ngrok address does NOT belong here: Safaricom calls the server directly.)
 
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',

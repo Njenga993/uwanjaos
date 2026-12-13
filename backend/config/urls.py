@@ -1,37 +1,9 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
 from accounts.views import MeView
-from core.views import csrf, health
-from matches.views import FixtureListView, StandingsView
-from organisations.views import OrganisationDetailView
-from federation.organiser_views import (
-    CompetitionManageView,
-    FixtureResultView,
-    GenerateFixturesView,
-    OrganisationCompetitionsView,
-    OrganisationSeasonsView,
-    TeamReviewView,
-    DrawNextRoundView,
-    UndoLastRoundView,
-)
-from django.conf import settings
-from django.conf.urls.static import static
-
-from clubs.squad_views import SquadView
-
-from matches.event_views import FixtureEventsView, EventDetailView, FullTimeView, WalkoverView, MatchReportView
-
-from clubs.portal_views import (
-    ClubCreateView,
-    ClubDetailView,
-    ClubEntriesView,
-    ClubEntryDetailView,
-    CountiesView,
-    OpenCompetitionsView,
-    
-
-)
 from clubs.player_views import (
     CompetitionRegistrationsView,
     PlayerCardView,
@@ -41,22 +13,50 @@ from clubs.player_views import (
     PlayerRegistrationsView,
     RegistrationReviewView,
 )
+from clubs.portal_views import (
+    ClubCreateView,
+    ClubDetailView,
+    ClubEntriesView,
+    ClubEntryDetailView,
+    CountiesView,
+    OpenCompetitionsView,
+)
+from clubs.squad_views import SquadView
+from core.views import csrf, health
+from federation.organiser_views import (
+    CompetitionManageView,
+    DrawNextRoundView,
+    FixtureResultView,
+    GenerateFixturesView,
+    OrganisationCompetitionsView,
+    OrganisationSeasonsView,
+    TeamReviewView,
+    UndoLastRoundView,
+)
+from matches.event_views import (
+    EventDetailView,
+    FixtureEventsView,
+    FullTimeView,
+    MatchReportView,
+    WalkoverView,
+)
+from matches.public_views import PlayerProfileView, TopScorersView
+from matches.views import FixtureListView, StandingsView
+from organisations.views import OrganisationDetailView
+from payments.views import EntryPaymentView, MpesaCallbackView, SimulatePaymentView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", health),
     path("api/csrf/", csrf),
     path("api/me/", MeView.as_view()),
-    path(
-        "api/competitions/<int:competition_id>/fixtures/",
-        FixtureListView.as_view(),
-    ),
-    path(
-        "api/competitions/<int:competition_id>/standings/",
-        StandingsView.as_view(),
-    ),
+    path("api/competitions/<int:competition_id>/fixtures/", FixtureListView.as_view()),
+    path("api/competitions/<int:competition_id>/standings/", StandingsView.as_view()),
+    path("api/competitions/<int:pk>/top-scorers/", TopScorersView.as_view()),
+    path("api/players/<int:pk>/profile/", PlayerProfileView.as_view()),
+    path("api/fixtures/<int:pk>/report/", MatchReportView.as_view()),
     path("api/organisations/<slug:slug>/", OrganisationDetailView.as_view()),
-        path("api/organisations/<slug:slug>/competitions/", OrganisationCompetitionsView.as_view()),
+    path("api/organisations/<slug:slug>/competitions/", OrganisationCompetitionsView.as_view()),
     path("api/organisations/<slug:slug>/seasons/", OrganisationSeasonsView.as_view()),
     path("api/manage/competitions/<int:pk>/", CompetitionManageView.as_view()),
     path("api/manage/competitions/<int:pk>/generate-fixtures/", GenerateFixturesView.as_view()),
@@ -66,14 +66,13 @@ urlpatterns = [
     path("api/manage/competitions/<int:pk>/rounds/last/", UndoLastRoundView.as_view()),
     path("accounts/", include("allauth.urls")),
     path("_allauth/", include("allauth.headless.urls")),
-        path("api/clubs/", ClubCreateView.as_view()),
+    path("api/clubs/", ClubCreateView.as_view()),
     path("api/clubs/counties/", CountiesView.as_view()),
     path("api/clubs/<int:pk>/", ClubDetailView.as_view()),
     path("api/clubs/<int:pk>/entries/", ClubEntriesView.as_view()),
     path("api/clubs/<int:pk>/entries/<int:team_id>/", ClubEntryDetailView.as_view()),
     path("api/competitions/open/", OpenCompetitionsView.as_view()),
-
-        path("api/clubs/<int:pk>/players/", PlayerListView.as_view()),
+    path("api/clubs/<int:pk>/players/", PlayerListView.as_view()),
     path("api/clubs/<int:pk>/players/<int:player_id>/", PlayerDetailView.as_view()),
     path("api/clubs/<int:pk>/players/<int:player_id>/registrations/", PlayerRegistrationsView.as_view()),
     path("api/clubs/<int:pk>/registrations/<int:registration_id>/", PlayerRegistrationDetailView.as_view()),
@@ -81,11 +80,15 @@ urlpatterns = [
     path("api/manage/competitions/<int:pk>/registrations/", CompetitionRegistrationsView.as_view()),
     path("api/manage/registrations/<int:pk>/review/", RegistrationReviewView.as_view()),
     path("api/clubs/<int:pk>/entries/<int:team_id>/squad/", SquadView.as_view()),
-
-   path("api/manage/fixtures/<int:pk>/events/", FixtureEventsView.as_view()),
-   path("api/manage/fixtures/<int:pk>/full-time/", FullTimeView.as_view()),
-   path("api/manage/events/<int:pk>/", EventDetailView.as_view()),
-   path("api/manage/fixtures/<int:pk>/walkover/", WalkoverView.as_view()),
-   path("api/fixtures/<int:pk>/report/", MatchReportView.as_view()),
+    path("api/manage/fixtures/<int:pk>/events/", FixtureEventsView.as_view()),
+    path("api/manage/fixtures/<int:pk>/full-time/", FullTimeView.as_view()),
+    path("api/manage/events/<int:pk>/", EventDetailView.as_view()),
+    path("api/manage/fixtures/<int:pk>/walkover/", WalkoverView.as_view()),
+    path("api/clubs/<int:pk>/entries/<int:team_id>/payment/", EntryPaymentView.as_view()),
+    path(
+        "api/clubs/<int:pk>/entries/<int:team_id>/payment/<int:payment_id>/simulate/",
+        SimulatePaymentView.as_view(),
+    ),
+    path("api/mpesa/callback/<str:token>/", MpesaCallbackView.as_view()),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -4,6 +4,7 @@ import { enterCompetition, withdrawEntry } from "../../api/club";
 import { ErrorList } from "../../components/Alerts";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 import { formatDate, formatFee } from "../../utils/format";
+import PayEntry from "./PayEntry";
 
 export default function ClubEntries({ club, openCompetitions, canEnter, onChanged }) {
   const [busyKey, setBusyKey] = useState(null);
@@ -57,6 +58,15 @@ export default function ClubEntries({ club, openCompetitions, canEnter, onChange
                   >
                     {entry.status_label}
                   </span>
+                  {entry.payment_status && entry.payment_status !== "free" && (
+                    <span className={`chip ${entry.payment_status === "paid" ? "good" : "warn"}`}>
+                      {entry.payment_status === "paid"
+                        ? "Fee paid"
+                        : entry.payment_status === "pending"
+                        ? "Awaiting payment"
+                        : "Fee unpaid"}
+                    </span>
+                  )}
                   {canEnter && entry.can_withdraw && (
                     <button
                       className="btn small secondary"
@@ -67,6 +77,11 @@ export default function ClubEntries({ club, openCompetitions, canEnter, onChange
                     </button>
                   )}
                 </div>
+                {canEnter && entry.status !== "rejected" && entry.payment_status !== "free" && (
+                  <div className="entry-pay">
+                    <PayEntry clubId={club.id} entry={entry} onPaid={onChanged} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -89,7 +104,7 @@ export default function ClubEntries({ club, openCompetitions, canEnter, onChange
                   </span>
                   <span className="muted block">
                     Entry fee: {formatFee(c.entry_fee_cents, c.currency)}
-                    {c.entry_fee_cents > 0 && " (paid by M-Pesa after the organiser approves your entry)"}
+                    {c.entry_fee_cents > 0 && " (paid by M-Pesa from your entries list)"}
                   </span>
                 </div>
                 {canEnter && (

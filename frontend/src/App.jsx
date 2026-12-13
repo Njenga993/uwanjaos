@@ -16,7 +16,10 @@ import OrganiserHome from "./pages/portal/OrganiserHome";
 import PortalHome from "./pages/portal/PortalHome";
 import RegisterClubPage from "./pages/portal/RegisterClubPage";
 import TeamHome from "./pages/portal/TeamHome";
+import PlayerProfilePage from "./pages/public/PlayerProfilePage";
+import ResultsPage from "./pages/public/ResultsPage";
 import StandingsPage from "./pages/public/StandingsPage";
+import TopScorersPage from "./pages/public/TopScorersPage";
 
 export default function App() {
   return (
@@ -31,6 +34,15 @@ export default function App() {
           path="competitions/:competitionId/standings"
           element={<StandingsPage />}
         />
+        <Route
+          path="competitions/:competitionId/results"
+          element={<ResultsPage />}
+        />
+        <Route
+          path="competitions/:competitionId/scorers"
+          element={<TopScorersPage />}
+        />
+        <Route path="players/:memberId" element={<PlayerProfilePage />} />
       </Route>
 
       {/* Account pages. These paths match the links in allauth's emails. */}

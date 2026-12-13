@@ -13,7 +13,6 @@ export const enterCompetition = (clubId, competitionId) =>
 export const withdrawEntry = (clubId, teamId) =>
   api.delete(`/api/clubs/${clubId}/entries/${teamId}/`, loose);
 
-
 // Players and league registration
 export const listPlayers = (clubId) => api.get(`/api/clubs/${clubId}/players/`, loose);
 // `body` is a FormData (the photo is a file upload).
@@ -25,7 +24,6 @@ export const registerPlayer = (clubId, playerId, teamId) =>
 export const withdrawRegistration = (clubId, registrationId) =>
   api.delete(`/api/clubs/${clubId}/registrations/${registrationId}/`, loose);
 
-
 // Player cards and tournament squad lists
 export const getPlayerCard = (clubId, registrationId) =>
   api.get(`/api/clubs/${clubId}/registrations/${registrationId}/card/`, loose);
@@ -33,3 +31,12 @@ export const getSquad = (clubId, teamId) =>
   api.get(`/api/clubs/${clubId}/entries/${teamId}/squad/`, loose);
 export const saveSquad = (clubId, teamId, players) =>
   api.put(`/api/clubs/${clubId}/entries/${teamId}/squad/`, { players }, loose);
+
+// M-Pesa entry fee
+export const getEntryPayment = (clubId, teamId) =>
+  api.get(`/api/clubs/${clubId}/entries/${teamId}/payment/`, loose);
+export const payEntry = (clubId, teamId, phone) =>
+  api.post(`/api/clubs/${clubId}/entries/${teamId}/payment/`, { phone }, loose);
+// Demo only (server in simulate mode): pretend the phone approved or declined.
+export const simulatePayment = (clubId, teamId, paymentId, success) =>
+  api.post(`/api/clubs/${clubId}/entries/${teamId}/payment/${paymentId}/simulate/`, { success }, loose);

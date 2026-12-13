@@ -1,0 +1,155 @@
+"""
+Public football statistics (no account needed): a competition's top scorers
+and a player's profile. Everything is computed from match events.
+
+Privacy: a player under 18 is shown by name, club and numbers only. No photo,
+no age, and never any ID number or phone for anyone.
+"""
+
+from datetime import date
+
+from django.db.models import Count, Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from clubs.models import SquadMember
+from federation.models import Competition
+
+from .events import side_of
+from .models import Fixture, MatchEvent
+
+
+def _age(born, today=None):
+    today = today or date.today()
+    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
+
+def _counts():
+    """Aggregate per squad member: goals, assists, cards, from events of PLAYED matches only."""
+    played = Q(events__fixture__status=Fixture.Status.PLAYED)
+    return {
+        "goals": Count("events", filter=played & Q(events__kind=MatchEvent.Kind.GOAL), distinct=True),
+        "yellow": Count("events", filter=played & Q(events__kind=MatchEvent.Kind.YELLOW), distinct=True),
+        "red": Count("events", filter=played & Q(events__kind=MatchEvent.Kind.RED), distinct=True),
+    }
+
+
+def _assists_by_member(member_ids):
+    rows = (
+        MatchEvent.objects.filter(
+            kind=MatchEvent.Kind.GOAL,
+            related_id__in=member_ids,
+            fixture__status=Fixture.Status.PLAYED,
+        )
+        .values("related_id")
+        .annotate(n=Count("id"))
+    )
+    return {r["related_id"]: r["n"] for r in rows}
+
+
+class TopScorersView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        competition = get_object_or_404(Competition, pk=pk)
+        members = (
+            SquadMember.objects.filter(team__competition=competition)
+            .select_related("team__club")
+            .annotate(**_counts())
+        )
+        assists = _assists_by_member([m.id for m in members])
+        rows = [
+            {
+                "member_id": m.id,
+                "name": m.name,
+                "club": m.team.club.name,
+                "goals": m.goals,
+                "assists": assists.get(m.id, 0),
+                "yellow": m.yellow,
+                "red": m.red,
+            }
+            for m in members
+            if m.goals > 0
+        ]
+        rows.sort(key=lambda r: (-r["goals"], -r["assists"], r["name"].lower()))
+        rank, previous = 0, None
+        for position, row in enumerate(rows, start=1):
+            if (row["goals"], row["assists"]) != previous:
+                rank, previous = position, (row["goals"], row["assists"])
+            row["rank"] = rank
+        return Response({"competition": competition.name, "scorers": rows[:50]})
+
+
+class PlayerProfileView(APIView):
+    """Public profile of one squad member (a tournament squad entry or a league player)."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        member = get_object_or_404(
+            SquadMember.objects.select_related("team__club", "team__competition", "player"), pk=pk
+        )
+        player = member.player
+        # Same person in other competitions (league players only).
+        entries = [member]
+        if player is not None:
+            entries = list(
+                SquadMember.objects.filter(player=player).select_related("team__club", "team__competition")
+            )
+        ids = [m.id for m in entries]
+        played = Fixture.objects.filter(status=Fixture.Status.PLAYED)
+        events = MatchEvent.objects.filter(fixture__in=played).filter(Q(member_id__in=ids) | Q(related_id__in=ids))
+        goals = events.filter(kind=MatchEvent.Kind.GOAL, member_id__in=ids).count()
+        assists = events.filter(kind=MatchEvent.Kind.GOAL, related_id__in=ids).count()
+        yellow = events.filter(kind=MatchEvent.Kind.YELLOW, member_id__in=ids).count()
+        red = events.filter(kind=MatchEvent.Kind.RED, member_id__in=ids).count()
+        own_goals = events.filter(kind=MatchEvent.Kind.OWN_GOAL, member_id__in=ids).count()
+
+        recent = []
+        for event in (
+            events.filter(member_id__in=ids)
+            .exclude(kind=MatchEvent.Kind.SUB)
+            .select_related("fixture__home_team__club", "fixture__away_team__club", "fixture__competition")
+            .order_by("-fixture__kickoff", "-fixture_id", "-minute")[:15]
+        ):
+            f = event.fixture
+            recent.append(
+                {
+                    "fixture_id": f.id,
+                    "kind": event.kind,
+                    "minute": event.minute,
+                    "match": f"{f.home_team.club.name} {f.home_goals} - {f.away_goals} {f.away_team.club.name}",
+                    "competition": f.competition.name,
+                }
+            )
+
+        minor = player is not None and _age(player.date_of_birth) < 18
+        position = player.get_position_display() if player and player.position else ""
+        photo = None
+        if player is not None and player.photo and not minor:
+            photo = request.build_absolute_uri(player.photo.url)
+        return Response(
+            {
+                "id": member.id,
+                "name": member.name,
+                "shirt_number": member.shirt_number,
+                "position": position,
+                "photo": photo,
+                "age": None if (player is None or minor) else _age(player.date_of_birth),
+                "club": member.team.club.name,
+                "teams": [
+                    {"club": m.team.club.name, "competition": m.team.competition.name} for m in entries
+                ],
+                "totals": {
+                    "goals": goals,
+                    "assists": assists,
+                    "yellow": yellow,
+                    "red": red,
+                    "own_goals": own_goals,
+                },
+                "recent": recent,
+            }
+        )
