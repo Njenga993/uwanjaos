@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { listCompetitions } from "../../api/organiser";
 import { fetchOrganisation } from "../../api/organisations";
 import NoAccess from "../../components/NoAccess";
+import PageHeader, { Stats } from "../../components/PageHeader";
 import { formatDate, formatFee } from "../../utils/format";
 import NewCompetitionForm from "./NewCompetitionForm";
 
@@ -42,25 +43,41 @@ export default function OrganiserHome() {
   if (phase === "error") return <p className="notice error">Could not reach the server.</p>;
 
   const canCreate = org.actions.includes("competition.manage");
+  const approved = competitions.reduce((n, c) => n + (c.approved_teams ?? 0), 0);
+  const pending = competitions.reduce((n, c) => n + (c.pending_teams ?? 0), 0);
+  const fixtures = competitions.reduce((n, c) => n + (c.fixtures ?? 0), 0);
 
   return (
-    <section>
-      <p className="workspace-kind">Organiser portal</p>
-      <h1>{org.name}</h1>
-      <p className="muted">
-        {org.scopes
-          .map((s) => (s.admin_unit ? `${s.role_label} for ${s.admin_unit.name}` : s.role_label))
-          .join(" | ")}
-      </p>
-
-      <div className="section-head">
-        <h2>Competitions</h2>
-        {canCreate && !creating && (
-          <button className="btn" onClick={() => setCreating(true)}>
-            New competition
-          </button>
+    <>
+      <PageHeader
+        eyebrow="Organiser portal"
+        title={org.name}
+        meta={org.scopes.map((s) =>
+          s.admin_unit ? `${s.role_label} for ${s.admin_unit.name}` : s.role_label
         )}
-      </div>
+        actions={
+          canCreate &&
+          !creating && (
+            <button className="btn" onClick={() => setCreating(true)}>
+              + New competition
+            </button>
+          )
+        }
+      />
+
+      <Stats
+        items={[
+          { label: "Competitions", value: competitions.length },
+          { label: "Clubs approved", value: approved },
+          {
+            label: "Awaiting review",
+            value: pending,
+            tone: pending > 0 ? "warn" : "",
+            note: pending > 0 ? "Open a competition to review" : "All caught up",
+          },
+          { label: "Fixtures", value: fixtures },
+        ]}
+      />
 
       {creating && (
         <NewCompetitionForm
@@ -70,12 +87,16 @@ export default function OrganiserHome() {
         />
       )}
 
+      <div className="section-head">
+        <h2>Competitions</h2>
+      </div>
+
       {competitions.length === 0 ? (
-        <p className="muted">
+        <div className="empty-inline">
           {canCreate
             ? "No competitions yet. Create your first one."
             : "There are no competitions in your area yet."}
-        </p>
+        </div>
       ) : (
         <ul className="competition-list">
           {competitions.map((c) => (
@@ -90,16 +111,17 @@ export default function OrganiserHome() {
                   Starts {formatDate(c.starts_on)} | Entry: {formatFee(c.entry_fee_cents, c.currency)}
                 </span>
                 <span className="chips">
-                 {c.entries_open && <span className="chip good">Entries open</span>}
+                  {c.entries_open && <span className="chip good">Entries open</span>}
                   <span className="chip">{c.approved_teams} approved</span>
                   {c.pending_teams > 0 && <span className="chip warn">{c.pending_teams} pending</span>}
                   <span className="chip">{c.fixtures} fixtures</span>
                 </span>
+                <span className="card-cta">Manage &rarr;</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }

@@ -25,16 +25,17 @@ export default function TopScorersPage() {
   return (
     <section>
       <CompetitionNav competitionId={competitionId} />
-      <h2>Top scorers{data.competition ? ` - ${data.competition}` : ""}</h2>
+      <h2 style={{ margin: "0 0 14px" }}>Top scorers{data.competition ? ` - ${data.competition}` : ""}</h2>
       {data.scorers.length === 0 ? (
         <p className="muted">No goals have been recorded yet.</p>
       ) : (
+        <div className="table-wrap">
         <table className="standings">
           <thead>
             <tr>
               <th>#</th>
-              <th>Player</th>
-              <th>Club</th>
+              <th className="left">Player</th>
+              <th className="left">Club</th>
               <th>Goals</th>
               <th>Assists</th>
               <th>YC</th>
@@ -45,10 +46,10 @@ export default function TopScorersPage() {
             {data.scorers.map((row) => (
               <tr key={row.member_id}>
                 <td>{row.rank}</td>
-                <td>
+                <td className="left team">
                   <Link to={`/players/${row.member_id}`}>{row.name}</Link>
                 </td>
-                <td>{row.club}</td>
+                <td className="left">{row.club}</td>
                 <td>
                   <strong>{row.goals}</strong>
                 </td>
@@ -59,6 +60,7 @@ export default function TopScorersPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   );

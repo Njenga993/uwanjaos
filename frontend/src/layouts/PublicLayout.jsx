@@ -1,46 +1,156 @@
-import { Link, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
+import Logo from "../components/Logo";
 import { useAuth } from "../auth/useAuth";
+import "../nav.css";
 
 export default function PublicLayout() {
   const { status, logout } = useAuth();
+  const [open, setOpen] = useState(false); // mobile sheet
+  const [scrolled, setScrolled] = useState(false);
+  const { pathname } = useLocation();
+
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+
+  const authed = status === "authenticated";
 
   return (
     <div className="shell">
-      <header className="site-header">
-        <div className="container header-inner">
-          <Link to="/" className="logo">
-            UwanjaOS
+      <header className={`pill-wrap ${scrolled ? "scrolled" : ""}`}>
+        <div className="pill">
+          <Link to="/" className="pill-logo" aria-label="UwanjaOS home">
+            <Logo tone="dark" size={34} />
           </Link>
-          <span className="tagline">the digital pitch for Kenyan football</span>
 
-          <nav className="nav" aria-label="Account">
-            {status === "authenticated" && (
-              <>
-                <Link to="/portal">Portal</Link>
-                <button className="link-button" onClick={logout}>
-                  Log out
-                </button>
-              </>
-            )}
-            {status === "anonymous" && (
-              <>
-                <Link to="/account/login">Log in</Link>
-                <Link to="/account/signup" className="nav-cta">
-                  Sign up
+          <nav className="pill-links" aria-label="Main">
+            <NavLink to="/" end>Competitions</NavLink>
+
+            <div className="has-menu">
+              <button type="button" className="menu-trigger" aria-haspopup="true">
+                Platform <span className="chev" aria-hidden="true" />
+              </button>
+              <div className="mega" role="menu">
+                <ul>
+                  <li>
+                    <Link to="/account/signup" role="menuitem">
+                      <strong>For clubs</strong>
+                      <span>Register squads, enter leagues, pay fees by M-Pesa.</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/account/signup" role="menuitem">
+                      <strong>For organisers</strong>
+                      <span>Fixtures, results, standings and match reports.</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/" role="menuitem">
+                      <strong>Live scores</strong>
+                      <span>Tables, results and top scorers, open to everyone.</span>
+                    </Link>
+                  </li>
+                </ul>
+                <Link to="/account/signup" className="mega-card" role="menuitem">
+                  <span className="mega-card-text">
+                    <b>Run your league</b>
+                    <small>Create a free account</small>
+                  </span>
                 </Link>
+              </div>
+            </div>
+
+            {authed && <Link to="/portal">Portal</Link>}
+          </nav>
+
+          <div className="pill-actions">
+            {authed ? (
+              <>
+                <button type="button" className="pill-signin" onClick={logout}>Log out</button>
+                <Link to="/portal" className="pill-cta">Open portal</Link>
+              </>
+            ) : (
+              <>
+                <Link to="/account/login" className="pill-signin">Sign in</Link>
+                <Link to="/account/signup" className="pill-cta">Get started</Link>
               </>
             )}
-          </nav>
+          </div>
+
+          <button
+            type="button"
+            className="pill-burger"
+            aria-expanded={open}
+            aria-controls="pill-sheet"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <span /><span />
+          </button>
+        </div>
+
+        <div id="pill-sheet" className={`pill-sheet ${open ? "open" : ""}`}>
+          <NavLink to="/" end>Competitions</NavLink>
+          <Link to="/account/signup">For clubs</Link>
+          <Link to="/account/signup">For organisers</Link>
+          {authed ? (
+            <>
+              <Link to="/portal">Portal</Link>
+              <button type="button" onClick={logout}>Log out</button>
+            </>
+          ) : (
+            <>
+              <Link to="/account/login">Sign in</Link>
+              <Link to="/account/signup" className="sheet-cta">Get started</Link>
+            </>
+          )}
         </div>
       </header>
 
-      <main className="container">
+      <main className="container page">
         <Outlet />
       </main>
 
-      <footer className="site-footer">
-        <div className="container">UwanjaOS</div>
+      <footer className="site-foot">
+        <div className="container foot-grid">
+          <div className="foot-about">
+            <Logo tone="dark" size={30} />
+            <p>The digital pitch for Kenyan football. Leagues, squads, fixtures and fees in one place.</p>
+          </div>
+          <div className="foot-col">
+            <h4>Follow</h4>
+            <Link to="/">Competitions</Link>
+            <Link to="/">Live tables</Link>
+            <Link to="/">Top scorers</Link>
+          </div>
+          <div className="foot-col">
+            <h4>Clubs</h4>
+            <Link to="/account/signup">Register a club</Link>
+            <Link to="/account/signup">Enter a league</Link>
+            <Link to="/account/login">Club portal</Link>
+          </div>
+          <div className="foot-col">
+            <h4>Organisers</h4>
+            <Link to="/account/signup">Run a competition</Link>
+            <Link to="/account/login">Organiser portal</Link>
+          </div>
+          <div className="foot-col">
+            <h4>Account</h4>
+            <Link to="/account/login">Sign in</Link>
+            <Link to="/account/signup">Create account</Link>
+          </div>
+        </div>
+        <div className="container foot-base">
+          <span>&copy; {new Date().getFullYear()} UwanjaOS. Made in Kenya.</span>
+          <span>Aligned with FKF competition rules.</span>
+        </div>
+        <div className="foot-wordmark" aria-hidden="true">UwanjaOS</div>
       </footer>
     </div>
   );

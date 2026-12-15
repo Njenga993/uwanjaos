@@ -17,3 +17,13 @@ export async function fetchPlayerProfile(memberId) {
   const { data } = await api.get(`/api/players/${memberId}/profile/`);
   return data;
 }
+
+export async function fetchPublicCompetitions() {
+  const { data } = await api.get("/api/competitions/public/");
+  return data;
+}
+
+export async function fetchCompetition(competitionId) {
+  const { data } = await api.get(`/api/competitions/${competitionId}/`);
+  return data;
+}

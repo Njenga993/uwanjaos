@@ -40,7 +40,8 @@ from matches.event_views import (
     MatchReportView,
     WalkoverView,
 )
-from matches.public_views import PlayerProfileView, TopScorersView
+from matches.public_views import (TopScorersView, PlayerProfileView,
+            PublicCompetitionsView, PublicCompetitionView)
 from matches.views import FixtureListView, StandingsView
 from organisations.views import OrganisationDetailView
 from payments.views import EntryPaymentView, MpesaCallbackView, SimulatePaymentView
@@ -90,5 +91,7 @@ urlpatterns = [
         SimulatePaymentView.as_view(),
     ),
     path("api/mpesa/callback/<str:token>/", MpesaCallbackView.as_view()),
+    path("api/competitions/public/", PublicCompetitionsView.as_view()),
+    path("api/competitions/<int:pk>/", PublicCompetitionView.as_view()),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

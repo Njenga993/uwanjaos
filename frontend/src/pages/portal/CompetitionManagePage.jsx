@@ -10,6 +10,7 @@ import {
 } from "../../api/organiser";
 import { ErrorList } from "../../components/Alerts";
 import NoAccess from "../../components/NoAccess";
+import PageHeader, { Stats } from "../../components/PageHeader";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 import { formatDate, formatFee } from "../../utils/format";
 import CompetitionSettings from "./CompetitionSettings";
@@ -29,6 +30,7 @@ export default function CompetitionManagePage() {
   const [generating, setGenerating] = useState(false);
   const [roundErrors, setRoundErrors] = useState([]);
   const [roundBusy, setRoundBusy] = useState(false);
+  const [tab, setTab] = useState(null); // null = pick a sensible default
 
   const load = useCallback(async () => {
     try {
@@ -104,28 +106,74 @@ export default function CompetitionManagePage() {
   const approved = competition.teams.filter((t) => t.status === "approved").length;
   const played = fixtures.filter((f) => f.status === "played").length;
 
-  return (
-    <section>
-      <p>
-        <Link to={`/portal/org/${orgSlug}`}>&larr; {competition.organisation.name}</Link>
-      </p>
-      <p className="workspace-kind">Competition</p>
-      <h1>{competition.name}</h1>
-      <p className="muted">
-        {[competition.league?.name, competition.season?.name, competition.admin_unit?.name]
-          .filter(Boolean)
-          .join(" - ") || "Organisation level"}
-        {" | "}Starts {formatDate(competition.starts_on)}
-        {" | "}Entry: {formatFee(competition.entry_fee_cents, competition.currency)}
-      </p>
-      <p className="muted">{competition.format_label}</p>
-      {isLeague && (
-        <p>
-          <Link to={`/competitions/${competition.id}/standings`}>View public standings</Link>
-        </p>
-      )}
+  const pendingTeams = competition.teams.filter((t) => t.status === "pending").length;
+  const showPlayers = isLeague && can.has("entry.review");
+  const showSettings = can.has("competition.manage");
+  const tabs = [
+    ["fixtures", isGroups || hasKnockout ? "Draw & fixtures" : "Fixtures"],
+    ["entries", "Club entries"],
+    ...(showPlayers ? [["players", "Player registrations"]] : []),
+    ...(showSettings ? [["settings", "Settings"]] : []),
+  ];
+  const active = tabs.some(([k]) => k === tab) ? tab : hasFixtures ? "fixtures" : "entries";
 
-      {can.has("competition.manage") && (
+  return (
+    <>
+      <PageHeader
+        back={{ to: `/portal/org/${orgSlug}`, label: competition.organisation.name }}
+        eyebrow="Competition"
+        title={competition.name}
+        meta={[
+          [competition.league?.name, competition.season?.name, competition.admin_unit?.name]
+            .filter(Boolean)
+            .join(" - ") || "Organisation level",
+          competition.format_label,
+          `Starts ${formatDate(competition.starts_on)}`,
+          `Entry: ${formatFee(competition.entry_fee_cents, competition.currency)}`,
+        ]}
+        actions={
+          <Link
+            className="btn secondary"
+            to={`/competitions/${competition.id}/${isLeague ? "standings" : "results"}`}
+          >
+            View public page
+          </Link>
+        }
+      />
+
+      <Stats
+        items={[
+          { label: "Clubs approved", value: approved },
+          {
+            label: "Awaiting review",
+            value: pendingTeams,
+            tone: pendingTeams > 0 ? "warn" : "",
+            note: pendingTeams > 0 ? "See Club entries" : "All caught up",
+          },
+          { label: "Matches played", value: `${played}/${fixtures.length}` },
+          knockout?.champion
+            ? { label: "Champions", value: knockout.champion.name, tone: "good" }
+            : { label: "Format", value: isLeague ? "League" : isGroups ? "Groups + KO" : "Cup" },
+        ]}
+      />
+
+      <div className="tabs" role="tablist" aria-label="Competition sections">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={active === key}
+            className={`tab ${active === key ? "active" : ""}`}
+            onClick={() => setTab(key)}
+          >
+            {label}
+            {key === "entries" && pendingTeams > 0 && <span className="count">{pendingTeams}</span>}
+          </button>
+        ))}
+      </div>
+
+      {active === "settings" && showSettings && (
         <CompetitionSettings
           competition={competition}
           hasEntries={competition.teams.length > 0}
@@ -133,17 +181,18 @@ export default function CompetitionManagePage() {
         />
       )}
 
-      <EntriesTable
-        teams={competition.teams}
-        canReview={can.has("entry.review")}
-        locked={hasFixtures}
-        onChanged={load}
-      />
-
-      {isLeague && can.has("entry.review") && (
-        <PlayerRegistrations competitionId={competitionId} />
+      {active === "entries" && (
+        <EntriesTable
+          teams={competition.teams}
+          canReview={can.has("entry.review")}
+          locked={hasFixtures}
+          onChanged={load}
+        />
       )}
 
+      {active === "players" && showPlayers && <PlayerRegistrations competitionId={competitionId} />}
+
+      {active === "fixtures" && (
       <div className="panel">
         <div className="section-head">
           <h2>Fixtures</h2>
@@ -246,6 +295,7 @@ export default function CompetitionManagePage() {
           />
         )}
       </div>
-    </section>
+      )}
+    </>
   );
 }

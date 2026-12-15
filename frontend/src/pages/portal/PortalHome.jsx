@@ -1,5 +1,7 @@
 import { Link, Navigate } from "react-router-dom";
 
+import Icon from "../../components/Icons";
+import PageHeader from "../../components/PageHeader";
 import { useAuth } from "../../auth/useAuth";
 import { workspacesFor } from "../../auth/workspaces";
 
@@ -12,38 +14,52 @@ export default function PortalHome() {
 
   if (spaces.length === 0) {
     return (
-      <section>
-        <h1>Welcome</h1>
-        <p>
-          You are signed in as <strong>{user.email}</strong>. You are not part of
-          a club or organisation yet.
+      <div className="empty-state">
+        <p className="workspace-kind">Welcome</p>
+        <h1>Let's get your club on the pitch</h1>
+        <p className="muted">
+          You are signed in as <strong>{user.email}</strong>. You are not part of a club or
+          organisation yet.
         </p>
-        <p>
+        <div className="empty-state-actions">
           <Link className="btn" to="/portal/register-club">
             Register your club
           </Link>
-        </p>
-        <p className="muted">Organisers are added by UwanjaOS.</p>
-      </section>
+        </div>
+        <p className="muted small-text">Organisers are added by UwanjaOS.</p>
+      </div>
     );
   }
 
   return (
-    <section>
-      <h1>Your workspaces</h1>
-      <ul className="workspace-list">
+    <>
+      <PageHeader
+        eyebrow="Portal"
+        title="Your workspaces"
+        meta={["Select a workspace to manage your teams and competitions."]}
+        actions={
+          <Link to="/portal/register-club" className="btn secondary">
+            <Icon name="plus" size={16} /> Register a club
+          </Link>
+        }
+      />
+
+      <ul className="workspace-grid">
         {spaces.map((space) => (
           <li key={space.to}>
             <Link to={space.to} className="workspace-card">
-              <span className="workspace-kind">
-                {space.kind === "team" ? "Team" : "Organiser"}
-              </span>
-              <strong>{space.name}</strong>
-              <span className="muted">{space.roles.join(", ")}</span>
+              <div className="workspace-card-header">
+                <span className="workspace-kind">
+                  {space.kind === "team" ? "Team" : "Organiser"}
+                </span>
+                <Icon name="arrow" />
+              </div>
+              <strong className="workspace-name">{space.name}</strong>
+              <span className="workspace-roles">{space.roles.join(", ")}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </section>
+    </>
   );
 }

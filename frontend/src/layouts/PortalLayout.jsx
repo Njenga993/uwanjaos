@@ -1,39 +1,105 @@
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import Icon from "../components/Icons";
+import Logo from "../components/Logo";
 import { useAuth } from "../auth/useAuth";
+import { workspacesFor } from "../auth/workspaces";
+import "../nav.css";
 
+// Logged-in shell: a sidebar on desktop, a slide-in drawer on phones.
 export default function PortalLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const spaces = workspacesFor(user);
+
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   async function onLogout() {
     await logout();
     navigate("/");
   }
 
+  const link = ({ isActive }) => `side-link${isActive ? " active" : ""}`;
+
   return (
-    <div className="shell">
-      <header className="site-header">
-        <div className="container header-inner">
-          <Link to="/portal" className="logo">
-            UwanjaOS
-          </Link>
-          <span className="tagline">Portal</span>
+    <div className="app">
+      <div className={`scrim ${open ? "open" : ""}`} onClick={() => setOpen(false)} />
 
-          <nav className="nav" aria-label="Portal">
-            <Link to="/portal/register-club">Register a club</Link>
-            <Link to="/">Public site</Link>
-            <span className="nav-user">{user.email}</span>
-            <button className="link-button" onClick={onLogout}>
-              Log out
-            </button>
+      <aside className={`sidebar ${open ? "open" : ""}`} aria-label="Portal navigation">
+        <Link to="/portal" className="side-brand" aria-label="UwanjaOS portal home">
+          <Logo tone="dark" size={34} />
+        </Link>
+
+        {spaces.length > 1 && (
+          <nav className="side-nav">
+            <NavLink to="/portal" end className={link}>
+              <Icon name="home" /> All workspaces
+            </NavLink>
           </nav>
-        </div>
-      </header>
+        )}
 
-      <main className="container">
-        <Outlet />
-      </main>
+        <p className="side-label">{spaces.length === 1 ? "Your workspace" : "Workspaces"}</p>
+        <nav className="side-nav" aria-label="Workspaces">
+          {spaces.map((space) => (
+            <NavLink key={space.to} to={space.to} className={link}>
+              <Icon name={space.kind === "team" ? "users" : "shield"} />
+              <span className="side-text">
+                <strong>{space.name}</strong>
+                <small>{space.kind === "team" ? "Team" : "Organiser"}</small>
+              </span>
+            </NavLink>
+          ))}
+          {spaces.length === 0 && <span className="side-label" style={{ margin: "0 12px" }}>None yet</span>}
+        </nav>
+
+        <nav className="side-nav" style={{ marginTop: 10 }}>
+          <NavLink to="/portal/register-club" className={link}>
+            <Icon name="plus" /> Register a club
+          </NavLink>
+        </nav>
+
+        <div className="side-foot">
+          <Link to="/" className="side-link">
+            <Icon name="globe" /> Public site
+          </Link>
+          <div className="side-user">
+            <span className="avatar">{(user?.email ?? "?").charAt(0)}</span>
+            <span title={user?.email}>{user?.email}</span>
+          </div>
+          <button type="button" className="side-link" onClick={onLogout}>
+            <Icon name="logout" /> Log out
+          </button>
+        </div>
+      </aside>
+
+      <div className="app-main">
+        <div className="app-topbar">
+          <Link to="/portal" aria-label="UwanjaOS portal home">
+            <Logo tone="dark" size={30} />
+          </Link>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <Icon name={open ? "close" : "menu"} />
+          </button>
+        </div>
+        <main className="app-content">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

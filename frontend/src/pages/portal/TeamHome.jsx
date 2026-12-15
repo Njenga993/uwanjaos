@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 
 import { getClub, getCounties, listOpenCompetitions } from "../../api/club";
 import NoAccess from "../../components/NoAccess";
+import PageHeader, { Stats } from "../../components/PageHeader";
 import ClubDetailsForm from "./ClubDetailsForm";
 import ClubEntries from "./ClubEntries";
 import ClubPlayers from "./ClubPlayers";
@@ -16,6 +17,7 @@ export default function TeamHome() {
   const [club, setClub] = useState(null);
   const [counties, setCounties] = useState([]);
   const [openCompetitions, setOpenCompetitions] = useState([]);
+  const [tab, setTab] = useState("entries");
 
   const load = useCallback(async () => {
     try {
@@ -44,36 +46,86 @@ export default function TeamHome() {
   if (phase === "error") return <p className="notice error">Could not reach the server.</p>;
 
   const can = new Set(club.can);
+  const entries = club.entries ?? [];
+  const approved = entries.filter((e) => e.status === "approved").length;
+  const feesDue = entries.filter(
+    (e) => e.status !== "rejected" && e.payment_status && !["free", "paid"].includes(e.payment_status)
+  ).length;
+  const tabs = [
+    ["entries", "Entries"],
+    ["players", "Players"],
+    ["squads", "Squads"],
+    ["club", "Club details"],
+  ];
 
   return (
-    <section>
-      <p className="workspace-kind">Team portal</p>
-      <h1>
-        {club.name}{" "}
-        {club.is_verified ? (
-          <span className="chip good">Verified</span>
+    <>
+      <PageHeader
+        eyebrow="Team portal"
+        title={club.name}
+        badge={
+          club.is_verified ? (
+            <span className="chip good">Verified</span>
+          ) : (
+            <span className="chip warn">Not yet verified</span>
+          )
+        }
+        meta={[club.county ? `${club.county} County` : null]}
+      />
+
+      <Stats
+        items={[
+          { label: "Competition entries", value: entries.length },
+          { label: "Approved", value: approved, tone: approved > 0 ? "good" : "" },
+          {
+            label: "Fees to pay",
+            value: feesDue,
+            tone: feesDue > 0 ? "warn" : "",
+            note: feesDue > 0 ? "Pay by M-Pesa in Entries" : "Nothing due",
+          },
+          { label: "Open to enter", value: openCompetitions.length },
+        ]}
+      />
+
+      <div className="tabs" role="tablist" aria-label="Team sections">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={`tab ${tab === key ? "active" : ""}`}
+            onClick={() => setTab(key)}
+          >
+            {label}
+            {key === "entries" && feesDue > 0 && <span className="count">{feesDue}</span>}
+          </button>
+        ))}
+      </div>
+
+      {tab === "entries" && (
+        <ClubEntries
+          club={club}
+          openCompetitions={openCompetitions}
+          canEnter={can.has("entry.apply")}
+          onChanged={load}
+        />
+      )}
+      {tab === "players" && <ClubPlayers club={club} canEdit={can.has("squad.manage")} />}
+      {tab === "squads" &&
+        (entries.length === 0 ? (
+          <div className="empty-inline">Enter a competition first, then you can submit its squad list.</div>
         ) : (
-          <span className="chip warn">Not yet verified</span>
-        )}
-      </h1>
-      <p className="muted">{club.county} County</p>
-
-      <ClubEntries
-        club={club}
-        openCompetitions={openCompetitions}
-        canEnter={can.has("entry.apply")}
-        onChanged={load}
-      />
-
-      <ClubPlayers club={club} canEdit={can.has("squad.manage")} />
-      <ClubSquad club={club} canEdit={can.has("squad.manage")} />
-
-      <ClubDetailsForm
-        club={club}
-        counties={counties}
-        canEdit={can.has("club.manage")}
-        onSaved={load}
-      />
-    </section>
+          <ClubSquad club={club} canEdit={can.has("squad.manage")} />
+        ))}
+      {tab === "club" && (
+        <ClubDetailsForm
+          club={club}
+          counties={counties}
+          canEdit={can.has("club.manage")}
+          onSaved={load}
+        />
+      )}
+    </>
   );
 }

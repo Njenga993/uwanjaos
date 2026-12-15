@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 
 import { RequireAuth, RequireWorkspace } from "./auth/RequireAuth";
 import AuthLayout from "./layouts/AuthLayout";
@@ -11,6 +11,7 @@ import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import SignupPage from "./pages/auth/SignupPage";
 import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
 import NotFound from "./pages/NotFound";
+import HomePage from "./pages/public/HomePage";
 import CompetitionManagePage from "./pages/portal/CompetitionManagePage";
 import OrganiserHome from "./pages/portal/OrganiserHome";
 import PortalHome from "./pages/portal/PortalHome";
@@ -26,10 +27,7 @@ export default function App() {
     <Routes>
       {/* Public area: no login needed */}
       <Route element={<PublicLayout />}>
-        <Route
-          index
-          element={<Navigate to="/competitions/1/standings" replace />}
-        />
+        <Route index element={<HomePage />} />
         <Route
           path="competitions/:competitionId/standings"
           element={<StandingsPage />}

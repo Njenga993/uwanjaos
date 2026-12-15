@@ -153,3 +153,49 @@ class PlayerProfileView(APIView):
                 "recent": recent,
             }
         )
+
+
+def _competition_card(competition):
+    played = competition.fixtures.filter(status=Fixture.Status.PLAYED).count()
+    total = competition.fixtures.count()
+    return {
+        "id": competition.id,
+        "name": competition.name,
+        "organisation": competition.organisation.name,
+        "format": competition.format,
+        "format_label": competition.get_format_display(),
+        "season": competition.season.name if competition.season_id else "",
+        "starts_on": competition.starts_on,
+        "teams": competition.teams.filter(status="approved").count(),
+        "matches_played": played,
+        "matches_total": total,
+        "state": "finished" if total and played == total else "live" if played else "upcoming",
+    }
+
+
+class PublicCompetitionsView(APIView):
+    """Home page list: every competition of an active organisation, newest first."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        competitions = (
+            Competition.objects.filter(organisation__is_active=True)
+            .select_related("organisation", "season")
+            .order_by("-starts_on", "-id")[:24]
+        )
+        return Response({"competitions": [_competition_card(c) for c in competitions]})
+
+
+class PublicCompetitionView(APIView):
+    """Header of a public competition page."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        competition = get_object_or_404(
+            Competition.objects.select_related("organisation", "season"),
+            pk=pk,
+            organisation__is_active=True,
+        )
+        return Response(_competition_card(competition))
