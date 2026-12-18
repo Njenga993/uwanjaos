@@ -1,6 +1,13 @@
 venv/
+.venv/
 __pycache__/
+*.pyc
 .env
+.env.*
 node_modules/
 dist/
 *.sqlite3
+
+# uploaded player photos are named after ID numbers: never publish them
+backend/media/
+media/

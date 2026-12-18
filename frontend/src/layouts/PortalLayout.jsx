@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import Icon from "../components/Icons";
 import Logo from "../components/Logo";
 import { useAuth } from "../auth/useAuth";
+import { useOfficialWorkspace } from "../auth/useOfficialWorkspace";
 import { workspacesFor } from "../auth/workspaces";
 import "../nav.css";
 
@@ -13,7 +14,8 @@ export default function PortalLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const spaces = workspacesFor(user);
+  const official = useOfficialWorkspace().workspace;
+  const spaces = [...workspacesFor(user), ...(official ? [official] : [])];
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -51,10 +53,10 @@ export default function PortalLayout() {
         <nav className="side-nav" aria-label="Workspaces">
           {spaces.map((space) => (
             <NavLink key={space.to} to={space.to} className={link}>
-              <Icon name={space.kind === "team" ? "users" : "shield"} />
+              <Icon name={space.kind === "team" ? "users" : space.kind === "official" ? "flag" : "shield"} />
               <span className="side-text">
                 <strong>{space.name}</strong>
-                <small>{space.kind === "team" ? "Team" : "Organiser"}</small>
+                <small>{space.kind === "team" ? "Team" : space.kind === "official" ? "Official" : "Organiser"}</small>
               </span>
             </NavLink>
           ))}

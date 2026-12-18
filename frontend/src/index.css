@@ -475,3 +475,28 @@ table.standings { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
 
 .competition-card .chip { align-self: flex-start; }
 .comp-head .comp-nav { margin-top: 18px; }
+
+/* Match officials */
+.officials-line { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 0.82rem; color: var(--muted); }
+.officials-line b { color: var(--text); font-weight: 600; margin-right: 4px; }
+.table-wrap { overflow-x: auto; }
+.table .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.table .dimmed { opacity: 0.55; }
+
+/* Clickable match cards and links to teams and players */
+.fixture-row.clickable { position: relative; cursor: pointer; }
+.fixture-row.clickable:hover { border-color: var(--green); box-shadow: var(--shadow-sm); }
+.card-hit { position: absolute; inset: 0; width: 100%; border: 0; border-radius: inherit; background: transparent; cursor: pointer; padding: 0; }
+.card-hit:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.fixture-row.clickable > *:not(.card-hit) { position: relative; pointer-events: none; }
+.fixture-row.clickable a, .fixture-row.clickable .entity-link { pointer-events: auto; z-index: 1; }
+.entity-link { color: inherit; text-decoration: none; font-weight: inherit; border-bottom: 1px dashed transparent; transition: color 0.15s, border-color 0.15s; }
+.entity-link:hover, .entity-link:focus-visible { color: var(--link); border-bottom-color: currentColor; }
+.open-hint { font-size: 0.8rem; font-weight: 600; color: var(--link); opacity: 0; transition: opacity 0.15s; }
+.fixture-row.clickable:hover .open-hint, .fixture-row.clickable:focus-within .open-hint { opacity: 1; }
+@media (hover: none) { .open-hint { opacity: 1; } }
+.report-score { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; }
+.report-result { padding: 4px 14px; border-radius: 999px; background: var(--brand-soft); font-variant-numeric: tabular-nums; }
+.fixture-home.entity-link, .fixture-away.entity-link { font-weight: 700; }
+.events-modal .entity-link, .stat-row .entity-link, .profile-head .entity-link, .comp-head .entity-link { color: var(--link); }
+.events-modal .entity-link:hover { text-decoration: underline; }

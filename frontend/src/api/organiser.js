@@ -71,3 +71,7 @@ export const awardWalkover = (fixtureId, winner) =>
 // Public match report (no account needed).
 export const getMatchReport = (fixtureId) =>
   api.get(`/api/fixtures/${fixtureId}/report/`, loose);
+
+// Match abandonment (centre referee / commissioner), and the committee's decision.
+export const abandonMatch = (fixtureId, minute, reason) =>
+  api.post(`/api/manage/fixtures/${fixtureId}/abandon/`, { minute, reason }, loose);

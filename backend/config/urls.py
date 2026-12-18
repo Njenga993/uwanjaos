@@ -33,6 +33,11 @@ from federation.organiser_views import (
     TeamReviewView,
     UndoLastRoundView,
 )
+
+from officials.views import (AbandonView, AutoAssignView, CompetitionIssuesView,
+          FixtureOfficialsView, MyOfficiatingView, OfficialDetailView,
+          OrganisationOfficialsView, ResolveAbandonmentView)
+
 from matches.event_views import (
     EventDetailView,
     FixtureEventsView,
@@ -40,7 +45,7 @@ from matches.event_views import (
     MatchReportView,
     WalkoverView,
 )
-from matches.public_views import (TopScorersView, PlayerProfileView,
+from matches.public_views import (TopScorersView, PlayerProfileView, PublicTeamView,
             PublicCompetitionsView, PublicCompetitionView)
 from matches.views import FixtureListView, StandingsView
 from organisations.views import OrganisationDetailView
@@ -55,6 +60,7 @@ urlpatterns = [
     path("api/competitions/<int:competition_id>/standings/", StandingsView.as_view()),
     path("api/competitions/<int:pk>/top-scorers/", TopScorersView.as_view()),
     path("api/players/<int:pk>/profile/", PlayerProfileView.as_view()),
+    path("api/teams/<int:pk>/public/", PublicTeamView.as_view()),
     path("api/fixtures/<int:pk>/report/", MatchReportView.as_view()),
     path("api/organisations/<slug:slug>/", OrganisationDetailView.as_view()),
     path("api/organisations/<slug:slug>/competitions/", OrganisationCompetitionsView.as_view()),
@@ -93,5 +99,14 @@ urlpatterns = [
     path("api/mpesa/callback/<str:token>/", MpesaCallbackView.as_view()),
     path("api/competitions/public/", PublicCompetitionsView.as_view()),
     path("api/competitions/<int:pk>/", PublicCompetitionView.as_view()),
+
+    path("api/organisations/<slug:slug>/officials/", OrganisationOfficialsView.as_view()),
+    path("api/organisations/<slug:slug>/officials/<int:official_id>/", OfficialDetailView.as_view()),
+    path("api/manage/fixtures/<int:pk>/officials/", FixtureOfficialsView.as_view()),
+    path("api/manage/competitions/<int:pk>/officials/auto-assign/", AutoAssignView.as_view()),
+    path("api/manage/fixtures/<int:pk>/abandon/", AbandonView.as_view()),
+    path("api/manage/competitions/<int:pk>/issues/", CompetitionIssuesView.as_view()),
+    path("api/manage/abandonments/<int:pk>/resolve/", ResolveAbandonmentView.as_view()),
+    path("api/officials/me/", MyOfficiatingView.as_view()),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

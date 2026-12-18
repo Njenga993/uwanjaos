@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'clubs',
     'matches',
     'payments',
+    'officials',
 ]
 
 MIDDLEWARE = [

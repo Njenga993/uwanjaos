@@ -56,12 +56,16 @@ export default function OrganiserHome() {
           s.admin_unit ? `${s.role_label} for ${s.admin_unit.name}` : s.role_label
         )}
         actions={
-          canCreate &&
-          !creating && (
-            <button className="btn" onClick={() => setCreating(true)}>
-              + New competition
-            </button>
-          )
+          <>
+            <Link className="btn secondary" to={`/portal/org/${orgSlug}/officials`}>
+              Match officials
+            </Link>
+            {canCreate && !creating && (
+              <button className="btn" onClick={() => setCreating(true)}>
+                + New competition
+              </button>
+            )}
+          </>
         }
       />
 

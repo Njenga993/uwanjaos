@@ -3,11 +3,15 @@ import { Link, Navigate } from "react-router-dom";
 import Icon from "../../components/Icons";
 import PageHeader from "../../components/PageHeader";
 import { useAuth } from "../../auth/useAuth";
+import { useOfficialWorkspace } from "../../auth/useOfficialWorkspace";
 import { workspacesFor } from "../../auth/workspaces";
 
 export default function PortalHome() {
   const { user } = useAuth();
-  const spaces = workspacesFor(user);
+  const { ready, workspace: official } = useOfficialWorkspace();
+  const spaces = [...workspacesFor(user), ...(official ? [official] : [])];
+
+  if (!ready) return <p className="muted center-pad">Loading...</p>;
 
   // One workspace: go straight in.
   if (spaces.length === 1) return <Navigate to={spaces[0].to} replace />;
@@ -50,7 +54,7 @@ export default function PortalHome() {
             <Link to={space.to} className="workspace-card">
               <div className="workspace-card-header">
                 <span className="workspace-kind">
-                  {space.kind === "team" ? "Team" : "Organiser"}
+                  {space.kind === "team" ? "Team" : space.kind === "official" ? "Official" : "Organiser"}
                 </span>
                 <Icon name="arrow" />
               </div>

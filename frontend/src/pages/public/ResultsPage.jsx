@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { getFixtures } from "../../api/organiser";
 import CompetitionNav from "../../components/CompetitionNav";
+import OfficialsLine, { abandonmentText } from "../../components/OfficialsLine";
 import { formatKickoff } from "../../utils/format";
 import MatchReport from "../portal/MatchReport";
 
@@ -47,41 +48,55 @@ export default function ResultsPage() {
             </h3>
             <ul className="fixture-list">
               {items.map((f) => (
-                <li key={f.id} className="fixture-row">
+                <li key={f.id} className="fixture-row clickable">
+                  <button
+                    type="button"
+                    className="card-hit"
+                    aria-label={`Open the match: ${f.home_team} v ${f.away_team}`}
+                    onClick={() => setReport(f)}
+                  />
                   {f.group && <span className="chip spaced">{f.group}</span>}
                   <div className="fixture-teams">
-                    <span className="fixture-home">{f.home_team}</span>
-                    {f.status === "played" ? (
-                      <button
-                        type="button"
-                        className="score-static score-link"
-                        title="Open the match report"
-                        onClick={() => setReport(f.id)}
-                      >
-                        {f.home_goals} - {f.away_goals}
-                        {f.home_pens !== null && f.home_pens !== undefined
-                          ? ` (${f.home_pens}-${f.away_pens} pens)`
-                          : ""}
-                        {f.walkover ? " (walkover)" : ""}
-                      </button>
-                    ) : (
-                      <span className="score-static">v</span>
-                    )}
-                    <span className="fixture-away">{f.away_team}</span>
+                    <Link className="fixture-home entity-link" to={`/teams/${f.home_team_id}`}>
+                      {f.home_team}
+                    </Link>
+                    <span className="score-static">
+                      {f.status === "played"
+                        ? `${f.home_goals} - ${f.away_goals}` +
+                          (f.home_pens !== null && f.home_pens !== undefined
+                            ? ` (${f.home_pens}-${f.away_pens} pens)`
+                            : "") +
+                          (f.walkover ? " (walkover)" : "")
+                        : f.abandonment
+                        ? `${f.abandonment.home_goals} - ${f.abandonment.away_goals}`
+                        : "v"}
+                    </span>
+                    <Link className="fixture-away entity-link" to={`/teams/${f.away_team_id}`}>
+                      {f.away_team}
+                    </Link>
                   </div>
                   <div className="fixture-meta">
                     <span className="muted">
                       {formatKickoff(f.kickoff)}
                       {f.venue ? ` | ${f.venue}` : ""}
                     </span>
+                    <span className="open-hint" aria-hidden="true">Match details</span>
                   </div>
+                  {f.abandonment && (
+                    <p style={{ margin: "6px 0 0" }}>
+                      <span className={`chip ${f.abandonment.open ? "warn" : ""}`}>{abandonmentText(f.abandonment)}</span>
+                    </p>
+                  )}
+                  <OfficialsLine officials={f.officials} />
                 </li>
               ))}
             </ul>
           </section>
         ))}
       </div>
-      {report && <MatchReport fixtureId={report} onClose={() => setReport(null)} />}
+      {report && (
+        <MatchReport fixtureId={report.id} fixture={report} onClose={() => setReport(null)} />
+      )}
     </section>
   );
 }

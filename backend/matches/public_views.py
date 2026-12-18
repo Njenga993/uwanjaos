@@ -15,11 +15,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from clubs.models import SquadMember
+from clubs.models import SquadMember, Team
 from federation.models import Competition
 
 from .events import side_of
 from .models import Fixture, MatchEvent
+from .standings import compute_standings
 
 
 def _age(born, today=None):
@@ -140,8 +141,14 @@ class PlayerProfileView(APIView):
                 "photo": photo,
                 "age": None if (player is None or minor) else _age(player.date_of_birth),
                 "club": member.team.club.name,
+                "team_id": member.team_id,
                 "teams": [
-                    {"club": m.team.club.name, "competition": m.team.competition.name} for m in entries
+                    {
+                        "team_id": m.team_id,
+                        "club": m.team.club.name,
+                        "competition": m.team.competition.name,
+                    }
+                    for m in entries
                 ],
                 "totals": {
                     "goals": goals,
@@ -199,3 +206,88 @@ class PublicCompetitionView(APIView):
             organisation__is_active=True,
         )
         return Response(_competition_card(competition))
+
+
+
+class PublicTeamView(APIView):
+    """
+    Public page of one team in one competition: its record, squad and matches.
+    Same privacy rules as player profiles: names and numbers only, no photos
+    and no ages here.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        team = get_object_or_404(
+            Team.objects.select_related("club", "competition__organisation", "competition__season"),
+            pk=pk,
+            status=Team.Status.APPROVED,
+            competition__organisation__is_active=True,
+        )
+        competition = team.competition
+
+        record = None
+        for row in compute_standings(competition):
+            if row["team_id"] == team.id:
+                record = row
+                break
+
+        members = list(team.squad.filter(active=True).annotate(**_counts()))
+        assists = _assists_by_member([m.id for m in members])
+        squad = [
+            {
+                "member_id": m.id,
+                "name": m.name,
+                "shirt_number": m.shirt_number,
+                "goals": m.goals,
+                "assists": assists.get(m.id, 0),
+                "yellow": m.yellow,
+                "red": m.red,
+            }
+            for m in members
+        ]
+        squad.sort(key=lambda r: (-r["goals"], r["shirt_number"] or 999, r["name"].lower()))
+
+        fixtures = (
+            Fixture.objects.filter(competition=competition)
+            .filter(Q(home_team=team) | Q(away_team=team))
+            .select_related("home_team__club", "away_team__club")
+            .order_by("kickoff", "round_number", "id")
+        )
+        matches = [
+            {
+                "id": f.id,
+                "round_number": f.round_number,
+                "stage": f.stage,
+                "group": f.group,
+                "kickoff": f.kickoff,
+                "venue": f.venue,
+                "status": f.status,
+                "home_team": f.home_team.club.name,
+                "away_team": f.away_team.club.name,
+                "home_team_id": f.home_team_id,
+                "away_team_id": f.away_team_id,
+                "home_goals": f.home_goals,
+                "away_goals": f.away_goals,
+            }
+            for f in fixtures
+        ]
+        return Response(
+            {
+                "id": team.id,
+                "club": team.club.name,
+                "county": team.club.county,
+                "home_venue": team.club.home_venue,
+                "competition": {
+                    "id": competition.id,
+                    "name": competition.name,
+                    "format": competition.format,
+                    "season": competition.season.name if competition.season_id else "",
+                    "organisation": competition.organisation.name,
+                },
+                "record": record,
+                "squad": squad,
+                "matches": matches,
+            }
+        )

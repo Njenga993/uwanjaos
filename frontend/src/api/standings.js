@@ -18,6 +18,11 @@ export async function fetchPlayerProfile(memberId) {
   return data;
 }
 
+export async function fetchPublicTeam(teamId) {
+  const { data } = await api.get(`/api/teams/${teamId}/public/`);
+  return data;
+}
+
 export async function fetchPublicCompetitions() {
   const { data } = await api.get("/api/competitions/public/");
   return data;

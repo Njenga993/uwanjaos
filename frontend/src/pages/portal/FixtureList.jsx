@@ -3,6 +3,7 @@ import { useState } from "react";
 import { saveResult } from "../../api/organiser";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 import { formatKickoff } from "../../utils/format";
+import OfficialsLine, { abandonmentText } from "../../components/OfficialsLine";
 import MatchEvents from "./MatchEvents";
 import MatchReport from "./MatchReport";
 
@@ -20,7 +21,8 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
   const isCup = Boolean(fixture.stage); // only knockout fixtures have a stage
   const level = home !== "" && away !== "" && Number(home) === Number(away);
   const needsShootout = isCup && level;
-  const editable = canEnter && !frozen;
+  const abandoned = Boolean(fixture.abandonment);
+  const editable = canEnter && !frozen && !fixture.abandonment?.open;
 
   const unchanged =
     String(home) === String(fixture.home_goals ?? "") &&
@@ -117,6 +119,14 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
         )}
         <span className="fixture-away">{fixture.away_team}</span>
       </div>
+      {abandoned && (
+        <p style={{ margin: "6px 0 0" }}>
+          <span className={`chip ${fixture.abandonment.open ? "warn" : ""}`}>
+            {abandonmentText(fixture.abandonment)}
+          </span>
+        </p>
+      )}
+      <OfficialsLine officials={fixture.officials} />
       {played && editable && (
         <button type="button" className="link-button" onClick={() => setShowReport(true)}>
           Match report

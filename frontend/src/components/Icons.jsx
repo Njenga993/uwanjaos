@@ -10,6 +10,7 @@ const paths = {
   close: "M6 6l12 12M18 6L6 18",
   arrow: "M5 12h14M12 5l7 7-7 7",
   back: "M19 12H5M12 19l-7-7 7-7",
+  flag: "M5 21V4M5 4h11l-2 4 2 4H5",
 };
 
 export default function Icon({ name, size = 20 }) {

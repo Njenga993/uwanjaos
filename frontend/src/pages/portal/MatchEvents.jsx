@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  abandonMatch,
   addMatchEvent,
   awardWalkover,
   deleteMatchEvent,
@@ -8,6 +9,7 @@ import {
   getMatchEvents,
   saveResult,
 } from "../../api/organiser";
+import OfficialsLine, { abandonmentText } from "../../components/OfficialsLine";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 
 const KINDS = [
@@ -37,6 +39,9 @@ export default function MatchEvents({ fixture, isCup, frozen, onClose, onFixture
   const [minute, setMinute] = useState("");
   const [homePens, setHomePens] = useState("");
   const [awayPens, setAwayPens] = useState("");
+  const [abandoning, setAbandoning] = useState(false);
+  const [abMinute, setAbMinute] = useState("");
+  const [abReason, setAbReason] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -129,6 +134,19 @@ export default function MatchEvents({ fixture, isCup, frozen, onClose, onFixture
     run(() => awardWalkover(fixture.id, winner), (res) => onFixtureChanged(res.data));
   }
 
+  function onAbandon(e) {
+    e.preventDefault();
+    if (!abMinute || !abReason.trim()) {
+      setProblem("Enter the minute and the reason.");
+      return;
+    }
+    if (!window.confirm(`Abandon the match at ${abMinute}'? The committee will decide the result.`)) return;
+    run(() => abandonMatch(fixture.id, Number(abMinute), abReason.trim()), (res) => {
+      setAbandoning(false);
+      onFixtureChanged(res.data);
+    });
+  }
+
   function onReopen() {
     run(() => saveResult(fixture.id, null, null, null), (res) => onFixtureChanged(res.data));
   }
@@ -149,6 +167,14 @@ export default function MatchEvents({ fixture, isCup, frozen, onClose, onFixture
             ? "Full time. Goals are locked. Cards and substitutions can still be corrected."
             : "In progress. The score follows the goals you add."}
         </p>
+
+        {data.abandonment && (
+          <p className={`notice ${data.abandonment.open ? "info" : ""}`}>
+            {abandonmentText(data.abandonment)}.{" "}
+            {data.abandonment.open && "Events are frozen until the committee decides."}
+          </p>
+        )}
+        <OfficialsLine officials={current.officials} />
 
         {data.events.length === 0 ? (
           <p className="muted">No events yet.</p>
@@ -265,7 +291,35 @@ export default function MatchEvents({ fixture, isCup, frozen, onClose, onFixture
             </span>
           </div>
         )}
-        {canEdit && played && (
+        {canEdit && !played && (
+          <div className="event-fulltime">
+            {abandoning ? (
+              <form className="event-form" onSubmit={onAbandon} style={{ width: "100%" }}>
+                <h4>Abandon the match</h4>
+                <div className="event-grid">
+                  <label>
+                    Minute stopped
+                    <input type="number" min="1" max="130" value={abMinute} onChange={(e) => setAbMinute(e.target.value)} required />
+                  </label>
+                </div>
+                <div className="field">
+                  <label htmlFor="ab-reason">Reason (seen by the committee only)</label>
+                  <textarea id="ab-reason" rows="2" value={abReason} onChange={(e) => setAbReason(e.target.value)} required />
+                </div>
+                <p className="hint">The score now ({data.live_score.home} - {data.live_score.away}) is kept, but no points count until the committee decides.</p>
+                <span className="button-row">
+                  <button className="btn small" disabled={busy}>Abandon match</button>
+                  <button type="button" className="btn small secondary" onClick={() => setAbandoning(false)}>Cancel</button>
+                </span>
+              </form>
+            ) : (
+              <button className="btn small secondary" disabled={busy} onClick={() => setAbandoning(true)}>
+                Abandon match...
+              </button>
+            )}
+          </div>
+        )}
+        {canEdit && played && !data.locked_to_officials && (
           <button className="btn secondary" disabled={busy} onClick={onReopen}>
             Reopen match (clears the result)
           </button>

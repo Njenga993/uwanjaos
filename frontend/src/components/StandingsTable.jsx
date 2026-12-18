@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import FormStrip from "./FormStrip";
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -25,7 +27,11 @@ export default function StandingsTable({ rows }) {
           {rows.map((row) => (
             <tr key={row.team_id} className={row.position === 1 ? "leader" : ""}>
               <td>{row.position}</td>
-              <td className="left team">{row.team}</td>
+              <td className="left team">
+                <Link className="entity-link" to={`/teams/${row.team_id}`}>
+                  {row.team}
+                </Link>
+              </td>
               <td>{row.played}</td>
               <td>{row.won}</td>
               <td>{row.drawn}</td>

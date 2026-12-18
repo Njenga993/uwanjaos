@@ -13,10 +13,12 @@ import NoAccess from "../../components/NoAccess";
 import PageHeader, { Stats } from "../../components/PageHeader";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 import { formatDate, formatFee } from "../../utils/format";
+import CompetitionOfficials from "./CompetitionOfficials";
 import CompetitionSettings from "./CompetitionSettings";
 import EntriesTable from "./EntriesTable";
 import FixtureList from "./FixtureList";
 import GroupTables from "./GroupTables";
+import MatchIssues from "./MatchIssues";
 import PlayerRegistrations from "./PlayerRegistrations";
 
 export default function CompetitionManagePage() {
@@ -113,8 +115,10 @@ export default function CompetitionManagePage() {
     ["fixtures", isGroups || hasKnockout ? "Draw & fixtures" : "Fixtures"],
     ["entries", "Club entries"],
     ...(showPlayers ? [["players", "Player registrations"]] : []),
+    ...(showSettings && hasFixtures ? [["officials", "Match officials"], ["issues", "Match issues"]] : []),
     ...(showSettings ? [["settings", "Settings"]] : []),
   ];
+  const openIssues = fixtures.filter((f) => f.abandonment?.open).length;
   const active = tabs.some(([k]) => k === tab) ? tab : hasFixtures ? "fixtures" : "entries";
 
   return (
@@ -169,6 +173,7 @@ export default function CompetitionManagePage() {
           >
             {label}
             {key === "entries" && pendingTeams > 0 && <span className="count">{pendingTeams}</span>}
+            {key === "issues" && openIssues > 0 && <span className="count">{openIssues}</span>}
           </button>
         ))}
       </div>
@@ -188,6 +193,19 @@ export default function CompetitionManagePage() {
           locked={hasFixtures}
           onChanged={load}
         />
+      )}
+
+      {active === "officials" && showSettings && (
+        <CompetitionOfficials
+          orgSlug={orgSlug}
+          competition={competition}
+          fixtures={fixtures}
+          onChanged={load}
+        />
+      )}
+
+      {active === "issues" && showSettings && (
+        <MatchIssues competitionId={competitionId} onChanged={load} />
       )}
 
       {active === "players" && showPlayers && <PlayerRegistrations competitionId={competitionId} />}

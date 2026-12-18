@@ -33,6 +33,7 @@ from matches.knockout import draw_next_round, knockout_summary, undo_last_round
 from matches.models import Fixture
 from matches.serializers import FixtureSerializer
 from matches.services import generate_fixtures
+from officials.services import open_abandonment
 from organisations.models import Organisation
 from payments.services import payment_status
 
@@ -511,6 +512,11 @@ class FixtureResultView(APIView):
             pk=pk,
         )
         require(authority, fixture, RESULT_ENTER)
+        if open_abandonment(fixture):
+            return error(
+                "This match was abandoned and is waiting for the league committee's decision.",
+                status.HTTP_409_CONFLICT,
+            )
 
         serializer = ResultInput(data=request.data)
         serializer.is_valid(raise_exception=True)

@@ -13,12 +13,15 @@ import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
 import NotFound from "./pages/NotFound";
 import HomePage from "./pages/public/HomePage";
 import CompetitionManagePage from "./pages/portal/CompetitionManagePage";
+import OfficialHome from "./pages/portal/OfficialHome";
+import OfficialsPage from "./pages/portal/OfficialsPage";
 import OrganiserHome from "./pages/portal/OrganiserHome";
 import PortalHome from "./pages/portal/PortalHome";
 import RegisterClubPage from "./pages/portal/RegisterClubPage";
 import TeamHome from "./pages/portal/TeamHome";
 import PlayerProfilePage from "./pages/public/PlayerProfilePage";
 import ResultsPage from "./pages/public/ResultsPage";
+import TeamPublicPage from "./pages/public/TeamPublicPage";
 import StandingsPage from "./pages/public/StandingsPage";
 import TopScorersPage from "./pages/public/TopScorersPage";
 
@@ -41,6 +44,7 @@ export default function App() {
           element={<TopScorersPage />}
         />
         <Route path="players/:memberId" element={<PlayerProfilePage />} />
+        <Route path="teams/:teamId" element={<TeamPublicPage />} />
       </Route>
 
       {/* Account pages. These paths match the links in allauth's emails. */}
@@ -61,11 +65,13 @@ export default function App() {
           <Route path="team/:clubId" element={<RequireWorkspace kind="team" />}>
             <Route index element={<TeamHome />} />
           </Route>
+          <Route path="officiating" element={<OfficialHome />} />
           <Route
             path="org/:orgSlug"
             element={<RequireWorkspace kind="organiser" />}
           >
             <Route index element={<OrganiserHome />} />
+            <Route path="officials" element={<OfficialsPage />} />
             <Route
               path="competitions/:competitionId"
               element={<CompetitionManagePage />}

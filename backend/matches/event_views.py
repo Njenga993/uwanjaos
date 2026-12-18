@@ -7,13 +7,15 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import RESULT_ENTER, Authority
+from accounts.permissions import RESULT_ENTER
 from clubs.models import SquadMember
-from federation.organiser_views import error, record_result, require
+from federation.organiser_views import error, record_result
+from officials.services import abandonment_body, open_abandonment, recorder_actions, recorders_with_login
 
 from .events import check_event, score_from_events, side_of, squad_for
 from .models import Fixture, MatchEvent
@@ -31,6 +33,27 @@ FIXTURE_RELATED = (
 
 def load_fixture(pk):
     return get_object_or_404(Fixture.objects.select_related(*FIXTURE_RELATED), pk=pk)
+
+
+class MatchAbandoned(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "This match was abandoned and is waiting for the league committee's decision."
+
+
+def require_recorder(user, fixture):
+    """
+    Who may record this match: its centre referee or match commissioner (once
+    one with a login is appointed), otherwise the organisers.
+    404 = no access at all, 403 = can look but not record.
+    """
+    actions = recorder_actions(user, fixture)
+    if not actions:
+        raise Http404
+    if RESULT_ENTER not in actions:
+        raise PermissionDenied("Only this match's centre referee or match commissioner can record it.")
+    if open_abandonment(fixture):
+        raise MatchAbandoned()
+    return actions
 
 
 def member_body(member):
@@ -53,7 +76,9 @@ def events_body(fixture, actions):
         "fixture": FixtureSerializer(fixture).data,
         "live_score": {"home": live_home, "away": live_away},
         "goals_open": fixture.status != Fixture.Status.PLAYED,
-        "can_edit": RESULT_ENTER in actions,
+        "can_edit": RESULT_ENTER in actions and open_abandonment(fixture) is None,
+        "locked_to_officials": bool(recorders_with_login(fixture)),
+        "abandonment": abandonment_body(fixture, include_reason=True),
         "squads": {
             "home": [member_body(m) for m in home_squad],
             "away": [member_body(m) for m in away_squad],
@@ -85,12 +110,14 @@ class FixtureEventsView(APIView):
 
     def get(self, request, pk):
         fixture = load_fixture(pk)
-        actions = require(Authority(request.user), fixture)
+        actions = recorder_actions(request.user, fixture)
+        if not actions:
+            raise Http404
         return Response(events_body(fixture, actions))
 
     def post(self, request, pk):
         fixture = load_fixture(pk)
-        actions = require(Authority(request.user), fixture, RESULT_ENTER)
+        actions = require_recorder(request.user, fixture)
 
         kind = request.data.get("kind")
         minute = request.data.get("minute")
@@ -126,7 +153,7 @@ class EventDetailView(APIView):
     def delete(self, request, pk):
         event = get_object_or_404(MatchEvent.objects.select_related("fixture"), pk=pk)
         fixture = load_fixture(event.fixture_id)
-        require(Authority(request.user), fixture, RESULT_ENTER)
+        require_recorder(request.user, fixture)
         if event.kind in MatchEvent.GOAL_KINDS and fixture.status == Fixture.Status.PLAYED:
             return error(
                 "This match is at full time, so goals cannot change. Reopen the match first.",
@@ -143,7 +170,7 @@ class FullTimeView(APIView):
 
     def post(self, request, pk):
         fixture = load_fixture(pk)
-        require(Authority(request.user), fixture, RESULT_ENTER)
+        require_recorder(request.user, fixture)
         if fixture.status == Fixture.Status.PLAYED:
             return error("This match is already at full time.", status.HTTP_409_CONFLICT)
 
@@ -169,7 +196,7 @@ class WalkoverView(APIView):
 
     def post(self, request, pk):
         fixture = load_fixture(pk)
-        require(Authority(request.user), fixture, RESULT_ENTER)
+        require_recorder(request.user, fixture)
         winner = request.data.get("winner")
         if winner not in ("home", "away"):
             return error("Choose which team is awarded the win.")
@@ -195,7 +222,7 @@ class MatchReportView(APIView):
 
     def get(self, request, pk):
         fixture = load_fixture(pk)
-        if fixture.status != Fixture.Status.PLAYED:
+        if fixture.status != Fixture.Status.PLAYED and not fixture.abandonments.exists():
             raise Http404
         events = fixture.events.select_related("member", "related")
         return Response(
@@ -207,6 +234,8 @@ class MatchReportView(APIView):
                         "kind": e.kind,
                         "minute": e.minute,
                         "side": side_of(fixture, e.member),
+                        "member_id": e.member_id,
+                        "related_id": e.related_id,
                         "player": e.member.name,
                         "shirt_number": e.member.shirt_number,
                         "player_id": e.member.player_id,

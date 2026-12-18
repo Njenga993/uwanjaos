@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { fetchPlayerProfile } from "../../api/standings";
 import MatchReport from "../portal/MatchReport";
@@ -34,7 +34,9 @@ export default function PlayerProfilePage() {
         <div>
           <h2>{player.name}</h2>
           <p className="muted">
-            {player.club}
+            <Link className="entity-link" to={`/teams/${player.team_id}`}>
+              {player.club}
+            </Link>
             {player.shirt_number ? ` | #${player.shirt_number}` : ""}
             {player.position ? ` | ${player.position}` : ""}
             {player.age ? ` | ${player.age} years` : ""}
@@ -58,7 +60,16 @@ export default function PlayerProfilePage() {
 
       {player.teams.length > 0 && (
         <p className="muted">
-          Plays in: {player.teams.map((x) => `${x.club} (${x.competition})`).join(", ")}
+          Plays in:{" "}
+          {player.teams.map((x, i) => (
+            <span key={x.team_id}>
+              {i > 0 && ", "}
+              <Link className="entity-link" to={`/teams/${x.team_id}`}>
+                {x.club}
+              </Link>{" "}
+              ({x.competition})
+            </span>
+          ))}
         </p>
       )}
 
