@@ -40,3 +40,9 @@ export function formatDate(isoDate) {
     timeZone: "UTC",
   });
 }
+
+// A timestamp as a day, in Kenyan time ("19 Dec 2026").
+export function formatDay(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-KE", { dateStyle: "medium", timeZone: KENYA });
+}

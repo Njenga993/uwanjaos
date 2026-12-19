@@ -29,6 +29,7 @@ from federation.models import Competition
 
 from .models import Player, PlayerRegistration, Team
 from .portal_views import error, load_club
+from .squad_views import MAX_SQUAD
 
 MAX_PHOTO_BYTES = 2 * 1024 * 1024
 ID_PATTERN = re.compile(r"^[A-Z0-9]{5,20}$")
@@ -246,6 +247,17 @@ class PlayerRegistrationsView(APIView):
             return error("Tournaments take a squad list instead of player registration.")
 
         with transaction.atomic():
+            # Lock the entry so two managers registering at once cannot both
+            # take the last place.
+            Team.objects.select_for_update().get(pk=team.pk)
+            taken = PlayerRegistration.objects.filter(
+                team=team, status__in=PlayerRegistration.ACTIVE
+            ).exclude(player=player)
+            if taken.count() >= MAX_SQUAD:
+                return error(
+                    f"A team can have at most {MAX_SQUAD} registered players. "
+                    "Withdraw a player before adding another."
+                )
             reg, created = PlayerRegistration.objects.get_or_create(player=player, team=team)
             if not created:
                 if reg.status in PlayerRegistration.ACTIVE:

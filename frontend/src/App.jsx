@@ -12,6 +12,9 @@ import SignupPage from "./pages/auth/SignupPage";
 import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
 import NotFound from "./pages/NotFound";
 import HomePage from "./pages/public/HomePage";
+import ContactPage from "./pages/public/ContactPage";
+import NewsPage from "./pages/public/NewsPage";
+import NewsPostPage from "./pages/public/NewsPostPage";
 import CompetitionManagePage from "./pages/portal/CompetitionManagePage";
 import OfficialHome from "./pages/portal/OfficialHome";
 import OfficialsPage from "./pages/portal/OfficialsPage";
@@ -51,6 +54,9 @@ export default function App() {
         <Route path="players/:memberId" element={<PlayerProfilePage />} />
         <Route path="teams/:teamId" element={<TeamPublicPage />} />
         <Route path="search" element={<SearchPage />} />
+        <Route path="news" element={<NewsPage />} />
+        <Route path="news/:slug" element={<NewsPostPage />} />
+        <Route path="contact" element={<ContactPage />} />
       </Route>
 
       {/* Account pages. These paths match the links in allauth's emails. */}

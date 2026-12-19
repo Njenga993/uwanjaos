@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'matches',
     'payments',
     'officials',
+    'content',
 ]
 
 MIDDLEWARE = [
@@ -162,6 +163,10 @@ CORS_ALLOWED_ORIGINS = [
 
 
 # Email (prints emails to the terminal during development)
+
+# Where contact-form messages are also emailed. Leave empty to only store them
+# (they are always readable in the Django admin).
+CONTACT_EMAIL = os.getenv('CONTACT_EMAIL', '')
 
 MAILERS = {
     'default': {

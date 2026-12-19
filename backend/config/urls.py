@@ -22,6 +22,8 @@ from clubs.portal_views import (
     OpenCompetitionsView,
 )
 from clubs.crest_views import ClubCrestView
+from matches.preview_views import MatchPreviewView
+from content.views import ContactView, NewsDetailView, NewsListView
 from clubs.squad_views import SquadView
 from core.views import csrf, health
 from federation.organiser_views import (
@@ -65,9 +67,13 @@ urlpatterns = [
     path("api/players/<int:pk>/profile/", PlayerProfileView.as_view()),
     path("api/teams/<int:pk>/public/", PublicTeamView.as_view()),
     path("api/search/", SearchView.as_view()),
+    path("api/news/", NewsListView.as_view()),
+    path("api/news/<slug:slug>/", NewsDetailView.as_view()),
+    path("api/contact/", ContactView.as_view()),
     path("api/competitions/<int:pk>/recent-form/", RecentFormView.as_view()),
     path("api/competitions/<int:pk>/fairplay/", FairplayView.as_view()),
     path("api/fixtures/<int:pk>/report/", MatchReportView.as_view()),
+    path("api/fixtures/<int:pk>/preview/", MatchPreviewView.as_view()),
     path("api/organisations/<slug:slug>/", OrganisationDetailView.as_view()),
     path("api/organisations/<slug:slug>/competitions/", OrganisationCompetitionsView.as_view()),
     path("api/organisations/<slug:slug>/seasons/", OrganisationSeasonsView.as_view()),

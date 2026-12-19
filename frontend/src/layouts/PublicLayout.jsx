@@ -32,6 +32,7 @@ export default function PublicLayout() {
 
           <nav className="pill-links" aria-label="Main">
             <NavLink to="/" end>Competitions</NavLink>
+            <NavLink to="/news">News</NavLink>
 
             <div className="has-menu">
               <button type="button" className="menu-trigger" aria-haspopup="true">
@@ -101,7 +102,9 @@ export default function PublicLayout() {
         <div id="pill-sheet" className={`pill-sheet ${open ? "open" : ""}`}>
           <SearchBox variant="sheet" onDone={() => setOpen(false)} />
           <NavLink to="/" end>Competitions</NavLink>
+          <NavLink to="/news">News</NavLink>
           <Link to="/account/signup">For clubs</Link>
+          <Link to="/contact">Contact</Link>
           <Link to="/account/signup">For organisers</Link>
           {authed ? (
             <>
@@ -132,6 +135,7 @@ export default function PublicLayout() {
             <Link to="/">Competitions</Link>
             <Link to="/">Live tables</Link>
             <Link to="/">Top scorers</Link>
+            <Link to="/news">News</Link>
           </div>
           <div className="foot-col">
             <h4>Clubs</h4>
@@ -148,6 +152,7 @@ export default function PublicLayout() {
             <h4>Account</h4>
             <Link to="/account/login">Sign in</Link>
             <Link to="/account/signup">Create account</Link>
+            <Link to="/contact">Contact us</Link>
           </div>
         </div>
         <div className="container foot-base">

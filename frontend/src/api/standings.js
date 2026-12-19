@@ -47,3 +47,8 @@ export async function fetchCompetition(competitionId) {
   const { data } = await api.get(`/api/competitions/${competitionId}/`);
   return data;
 }
+
+export async function fetchMatchPreview(fixtureId) {
+  const { data } = await api.get(`/api/fixtures/${fixtureId}/preview/`);
+  return data;
+}

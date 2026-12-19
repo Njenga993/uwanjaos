@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { getMatchReport } from "../../api/organiser";
 import Crest from "../../components/Crest";
+import MatchPreview from "../../components/MatchPreview";
 import OfficialsLine, { abandonmentText } from "../../components/OfficialsLine";
 import { NETWORK_MESSAGE } from "../../utils/errors";
 import { formatKickoff } from "../../utils/format";
@@ -147,6 +148,7 @@ export default function MatchReport({ fixtureId, fixture, onClose }) {
                 ))}
               </ul>
             )}
+            <MatchPreview fixtureId={f.id} />
           </>
         )}
         <div className="card-actions">
