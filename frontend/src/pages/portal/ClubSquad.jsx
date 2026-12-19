@@ -4,16 +4,17 @@ import { getSquad, saveSquad } from "../../api/club";
 import { ErrorList } from "../../components/Alerts";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 
-const LINE = /^\s*(\d{1,2})\s*[.\-:)]?\s+(.+?)\s*$/;
+// "7 Peter Mwangi" or, with the position, "7 Peter Mwangi FW" (GK, DF, MF or FW)
+const LINE = /^\s*(\d{1,2})\s*[.\-:)]?\s+(.+?)(?:\s+(GK|DF|MF|FW))?\s*$/i;
 
-// "7 Peter Mwangi" per line -> [{ shirt_number: 7, name: "Peter Mwangi" }]
+// "7 Peter Mwangi FW" per line -> [{ shirt_number: 7, name: "Peter Mwangi", position: "FW" }]
 function parseList(text) {
   const players = [];
   const bad = [];
   text.split("\n").forEach((line, index) => {
     if (!line.trim()) return;
     const match = LINE.exec(line);
-    if (match) players.push({ shirt_number: Number(match[1]), name: match[2] });
+    if (match) players.push({ shirt_number: Number(match[1]), name: match[2], position: (match[3] || "").toUpperCase() });
     else bad.push(index + 1);
   });
   return { players, bad };
@@ -28,7 +29,7 @@ function SquadEditor({ clubId, entry, canEdit }) {
 
   const show = useCallback((data) => {
     setSquad(data);
-    setText(data.players.map((p) => `${p.shirt_number} ${p.name}`).join("\n"));
+    setText(data.players.map((p) => `${p.shirt_number} ${p.name}${p.position ? ` ${p.position}` : ""}`).join("\n"));
   }, []);
 
   useEffect(() => {
@@ -73,14 +74,15 @@ function SquadEditor({ clubId, entry, canEdit }) {
         <p className="notice info">The tournament has started, so this list is closed.</p>
       )}
       <label htmlFor={`squad-${entry.id}`} className="muted">
-        One player per line: shirt number, then name (up to {squad.max} players).
+        One player per line: shirt number, name, then the position GK, DF, MF or FW (up to {squad.max} players).
+        The position is optional, but the coach needs it to build lineups.
       </label>
       <textarea
         id={`squad-${entry.id}`}
         rows={12}
         value={text}
         readOnly={!editable}
-        placeholder={"1 John Otieno\n7 Peter Mwangi\n10 Brian Kamau"}
+        placeholder={"1 John Otieno GK\n7 Peter Mwangi FW\n10 Brian Kamau MF"}
         onChange={(event) => {
           setText(event.target.value);
           setSaved(false);

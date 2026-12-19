@@ -4,6 +4,8 @@ import { Link, useParams } from "react-router-dom";
 import { fetchPublicTeam } from "../../api/standings";
 import Crest from "../../components/Crest";
 import FormStrip from "../../components/FormStrip";
+import PointsChart from "../../components/PointsChart";
+import PrintButton from "../../components/PrintButton";
 import { formatKickoff } from "../../utils/format";
 import MatchReport from "../portal/MatchReport";
 
@@ -15,6 +17,56 @@ const SPLITS = [
 
 function resultText(m) {
   return `${m.scored}-${m.conceded} ${m.venue === "home" ? "v" : "at"} ${m.opponent}`;
+}
+
+// The few table rows around this team, with a way to the whole table.
+function TableContext({ rows, teamId, compPath, fixturesPath }) {
+  if (!rows?.length) return null;
+  return (
+    <>
+      <h2 style={{ margin: "26px 0 12px" }}>In the table</h2>
+      <div className="table-wrap">
+        <table className="standings">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th className="left">Team</th>
+              <th>P</th>
+              <th>GD</th>
+              <th>Pts</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.team_id} className={r.team_id === teamId ? "me" : ""}>
+                <td>{r.position}</td>
+                <td className="left team">
+                  {r.team_id === teamId ? (
+                    <span className="with-crest">
+                      <Crest src={r.crest} name={r.team} size={24} />
+                      <strong>{r.team}</strong>
+                    </span>
+                  ) : (
+                    <Link className="entity-link with-crest" to={`/teams/${r.team_id}`}>
+                      <Crest src={r.crest} name={r.team} size={24} />
+                      {r.team}
+                    </Link>
+                  )}
+                </td>
+                <td>{r.played}</td>
+                <td>{signed(r.goal_difference)}</td>
+                <td className="points">{r.points}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="table-links">
+        <Link className="btn secondary small" to={compPath}>Full table</Link>
+        <Link className="btn secondary small" to={fixturesPath}>All fixtures and results</Link>
+      </p>
+    </>
+  );
 }
 
 // Clean sheets, home/away split, streaks and best/worst results.
@@ -61,6 +113,8 @@ function Analytics({ data }) {
           </div>
         ))}
       </div>
+
+      <PointsChart progress={data.progress} />
 
       {s.played === 0 ? (
         <p className="muted">No {view} matches played yet.</p>
@@ -170,10 +224,13 @@ export default function TeamPublicPage() {
     <section className="team-public">
       <header className="comp-head">
         <p className="eyebrow">{comp.organisation}</p>
-        <h1 className="team-title">
-          <Crest src={team.crest} name={team.club} size={64} />
-          {team.club}
-        </h1>
+        <div className="comp-title-row">
+          <h1 className="team-title">
+            <Crest src={team.crest} name={team.club} size={64} />
+            {team.club}
+          </h1>
+          <PrintButton title={`${team.club} - ${comp.name}`} />
+        </div>
         <p className="muted">
           <Link className="entity-link" to={compPath}>
             {comp.name}
@@ -211,6 +268,8 @@ export default function TeamPublicPage() {
       )}
 
       <Analytics data={team.analytics} />
+
+      <TableContext rows={team.table_context} teamId={team.id} compPath={compPath} fixturesPath={`/competitions/${comp.id}/results`} />
 
       <h2 style={{ margin: "26px 0 12px" }}>Matches</h2>
       {team.matches.length === 0 ? (

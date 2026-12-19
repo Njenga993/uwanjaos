@@ -19,7 +19,7 @@ from accounts.permissions import SQUAD_MANAGE, Authority
 from federation.models import Competition
 from matches.models import Fixture
 
-from .models import SquadMember, Team
+from .models import Player, SquadMember, Team
 from .portal_views import error, load_club
 
 MAX_SQUAD = 30
@@ -28,6 +28,7 @@ MAX_SQUAD = 30
 class SquadMemberInput(serializers.Serializer):
     shirt_number = serializers.IntegerField(min_value=1, max_value=99)
     name = serializers.CharField(max_length=60)
+    position = serializers.ChoiceField(choices=Player.Position.choices, required=False, allow_blank=True)
 
     def validate_name(self, value):
         value = " ".join(value.split())
@@ -58,7 +59,8 @@ def squad_body(team):
         "max": MAX_SQUAD,
         "locked": team.competition.fixtures.filter(status=Fixture.Status.PLAYED).exists(),
         "players": [
-            {"id": m.id, "shirt_number": m.shirt_number, "name": m.name} for m in team.squad.all()
+            {"id": m.id, "shirt_number": m.shirt_number, "name": m.name, "position": m.role}
+            for m in team.squad.select_related("player")
         ],
     }
 
@@ -91,6 +93,7 @@ class SquadView(APIView):
         serializer = SquadInput(data=request.data)
         serializer.is_valid(raise_exception=True)
         wanted = {p["shirt_number"]: p["name"] for p in serializer.validated_data["players"]}
+        positions = {p["shirt_number"]: p.get("position", "") for p in serializer.validated_data["players"]}
 
         try:
             with transaction.atomic():
@@ -98,11 +101,14 @@ class SquadView(APIView):
                 team.squad.exclude(shirt_number__in=wanted).delete()
                 for number, name in wanted.items():
                     if number in existing:
-                        if existing[number].name != name:
-                            existing[number].name = name
-                            existing[number].save(update_fields=["name"])
+                        member = existing[number]
+                        if member.name != name or member.position != positions[number]:
+                            member.name, member.position = name, positions[number]
+                            member.save(update_fields=["name", "position"])
                     else:
-                        SquadMember.objects.create(team=team, shirt_number=number, name=name)
+                        SquadMember.objects.create(
+                            team=team, shirt_number=number, name=name, position=positions[number]
+                        )
         except ProtectedError:
             return error(
                 "A player you removed already has goals, cards or substitutions in a match, "

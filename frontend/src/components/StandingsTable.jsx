@@ -6,6 +6,21 @@ import FormStrip from "./FormStrip";
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 
+// Places gained or lost since before the latest round.
+function Movement({ value }) {
+  if (!value) return null;
+  const up = value > 0;
+  return (
+    <span
+      className={`move ${up ? "move-up" : "move-down"}`}
+      title={`${up ? "Up" : "Down"} ${Math.abs(value)} ${Math.abs(value) === 1 ? "place" : "places"} since the last round`}
+    >
+      <span aria-hidden="true">{up ? "\u25B2" : "\u25BC"}</span>
+      <span className="visually-hidden">{up ? "up" : "down"} {Math.abs(value)}</span>
+    </span>
+  );
+}
+
 export default function StandingsTable({ rows }) {
   return (
     <div className="table-wrap">
@@ -28,7 +43,10 @@ export default function StandingsTable({ rows }) {
         <tbody>
           {rows.map((row) => (
             <tr key={row.team_id} className={row.position === 1 ? "leader" : ""}>
-              <td>{row.position}</td>
+              <td>
+                {row.position}
+                <Movement value={row.movement} />
+              </td>
               <td className="left team">
                 <Link className="entity-link with-crest" to={`/teams/${row.team_id}`}>
                   <Crest src={row.crest} name={row.team} size={26} />

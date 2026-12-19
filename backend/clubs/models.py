@@ -128,7 +128,17 @@ class SquadMember(models.Model):
         Player, null=True, blank=True, on_delete=models.SET_NULL, related_name="squad_entries"
     )
     active = models.BooleanField(default=True)  # False once a league registration is withdrawn
+    # Tournament squads have no Player record, so the position lives here
+    # (blank = not said). League members take it from their Player.
+    position = models.CharField(max_length=2, choices=Player.Position.choices, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def role(self):
+        """GK / DF / MF / FW, or "" when unknown."""
+        if self.player_id and self.player.position:
+            return self.player.position
+        return self.position
 
     class Meta:
         ordering = ["shirt_number", "name"]

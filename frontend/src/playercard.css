@@ -54,8 +54,8 @@
 .pcard-no { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-weight: 700; color: #0f4c3a; }
 
 @media print {
-  body * { visibility: hidden; }
-  .pcard, .pcard * { visibility: visible; }
+  body:has(.pcard) * { visibility: hidden; }
+  body:has(.pcard) .pcard, body:has(.pcard) .pcard * { visibility: visible; }
   body { background: #fff; }
   .pcard-modal { box-shadow: none; }
   .pcard { position: fixed; left: 12mm; top: 12mm; width: 85.6mm; height: 54mm; aspect-ratio: auto; box-shadow: none; }

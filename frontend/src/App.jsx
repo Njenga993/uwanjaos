@@ -14,6 +14,7 @@ import NotFound from "./pages/NotFound";
 import HomePage from "./pages/public/HomePage";
 import ContactPage from "./pages/public/ContactPage";
 import NewsPage from "./pages/public/NewsPage";
+import PlayersPage from "./pages/public/PlayersPage";
 import NewsPostPage from "./pages/public/NewsPostPage";
 import CompetitionManagePage from "./pages/portal/CompetitionManagePage";
 import OfficialHome from "./pages/portal/OfficialHome";
@@ -51,6 +52,7 @@ export default function App() {
           path="competitions/:competitionId/scorers"
           element={<TopScorersPage />}
         />
+        <Route path="players" element={<PlayersPage />} />
         <Route path="players/:memberId" element={<PlayerProfilePage />} />
         <Route path="teams/:teamId" element={<TeamPublicPage />} />
         <Route path="search" element={<SearchPage />} />

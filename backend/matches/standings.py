@@ -9,12 +9,17 @@ FORM_LENGTH = 5
 VIEWS = ("overall", "home", "away")
 
 
-def compute_standings(competition, view="overall"):
+def compute_standings(competition, view="overall", before_round=None, with_movement=False):
     """
     Build the league table for a competition from its played fixtures.
 
     view: "overall" counts every match, "home" only home matches,
           "away" only away matches.
+    before_round: only count matches of rounds earlier than this number
+          (used to see how the table looked before the latest round).
+    with_movement: add "movement" to every row, the places gained (+) or lost
+          (-) since before the most recent round. None when there is nothing
+          to compare with yet.
     Returns a list of row dicts, best team first.
     """
     if view not in VIEWS:
@@ -42,9 +47,10 @@ def compute_standings(competition, view="overall"):
         for team in teams
     }
 
-    played = Fixture.objects.filter(
-        competition=competition, status=Fixture.Status.PLAYED
-    ).order_by("kickoff", "id")
+    played = Fixture.objects.filter(competition=competition, status=Fixture.Status.PLAYED)
+    if before_round is not None:
+        played = played.filter(round_number__lt=before_round)
+    played = played.order_by("kickoff", "id")
 
     for fixture in played:
         sides = []
@@ -85,4 +91,24 @@ def compute_standings(competition, view="overall"):
     )
     for position, row in enumerate(ordered, start=1):
         row["position"] = position
+    if with_movement:
+        _add_movement(competition, view, ordered)
     return ordered
+
+
+def _add_movement(competition, view, rows):
+    """How many places each team has moved since before the latest played round."""
+    rounds = sorted(
+        set(
+            Fixture.objects.filter(competition=competition, status=Fixture.Status.PLAYED)
+            .values_list("round_number", flat=True)
+        )
+    )
+    if len(rounds) < 2:  # the first round has no table before it
+        for row in rows:
+            row["movement"] = None
+        return
+    before = compute_standings(competition, view, before_round=rounds[-1])
+    was = {r["team_id"]: r["position"] for r in before}
+    for row in rows:
+        row["movement"] = was[row["team_id"]] - row["position"] if row["team_id"] in was else None

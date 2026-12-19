@@ -210,6 +210,29 @@ class PublicCompetitionView(APIView):
 
 
 
+TABLE_WINDOW = 5
+
+
+def _table_context(rows, team_id):
+    """The few table rows around a team (two above, two below), for its page."""
+    index = next((i for i, r in enumerate(rows) if r["team_id"] == team_id), None)
+    if index is None:
+        return []
+    start = max(0, min(index - TABLE_WINDOW // 2, len(rows) - TABLE_WINDOW))
+    return [
+        {
+            "position": r["position"],
+            "team_id": r["team_id"],
+            "team": r["team"],
+            "crest": r["crest"],
+            "played": r["played"],
+            "goal_difference": r["goal_difference"],
+            "points": r["points"],
+        }
+        for r in rows[start : start + TABLE_WINDOW]
+    ]
+
+
 class PublicTeamView(APIView):
     """
     Public page of one team in one competition: its record, squad and matches.
@@ -228,11 +251,8 @@ class PublicTeamView(APIView):
         )
         competition = team.competition
 
-        record = None
-        for row in compute_standings(competition):
-            if row["team_id"] == team.id:
-                record = row
-                break
+        standings_rows = compute_standings(competition)
+        record = next((row for row in standings_rows if row["team_id"] == team.id), None)
 
         members = list(team.squad.filter(active=True).annotate(**_counts()))
         assists = _assists_by_member([m.id for m in members])
@@ -279,6 +299,7 @@ class PublicTeamView(APIView):
         ]
         return Response(
             {
+                "table_context": _table_context(standings_rows, team.id),
                 "id": team.id,
                 "club": team.club.name,
                 "crest": team.club.crest_url,

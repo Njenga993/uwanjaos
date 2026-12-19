@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { getMatchReport } from "../../api/organiser";
 import Crest from "../../components/Crest";
+import Lineups from "../../components/Lineups";
 import MatchPreview from "../../components/MatchPreview";
 import OfficialsLine, { abandonmentText } from "../../components/OfficialsLine";
 import { NETWORK_MESSAGE } from "../../utils/errors";
@@ -148,6 +149,7 @@ export default function MatchReport({ fixtureId, fixture, onClose }) {
                 ))}
               </ul>
             )}
+            <Lineups fixtureId={f.id} homeName={f.home_team} awayName={f.away_team} onNavigate={onClose} />
             <MatchPreview fixtureId={f.id} />
           </>
         )}

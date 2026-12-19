@@ -81,3 +81,49 @@ class MatchEvent(models.Model):
                 condition=Q(minute__gte=1, minute__lte=130), name="event_minute_between_1_and_130"
             ),
         ]
+
+
+class Lineup(models.Model):
+    """
+    The team sheet one team hands in for one match: a formation, eleven
+    starters placed on it, and the bench. A draft is only visible to the club;
+    once published it shows on the public match page.
+    """
+
+    fixture = models.ForeignKey(Fixture, on_delete=models.CASCADE, related_name="lineups")
+    team = models.ForeignKey("clubs.Team", on_delete=models.CASCADE, related_name="lineups")
+    formation = models.CharField(max_length=10)
+    published = models.BooleanField(default=False)
+    created_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["fixture", "team"], name="one_lineup_per_team_per_match"),
+        ]
+
+
+class LineupEntry(models.Model):
+    """A player in a lineup: a starter in pitch slot 0-10 (0 = goalkeeper), or on the bench."""
+
+    lineup = models.ForeignKey(Lineup, on_delete=models.CASCADE, related_name="entries")
+    member = models.ForeignKey("clubs.SquadMember", on_delete=models.CASCADE, related_name="lineup_entries")
+    slot = models.PositiveSmallIntegerField(null=True, blank=True)  # None = substitute
+    bench_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["slot", "bench_order", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["lineup", "member"], name="player_once_per_lineup"),
+            models.UniqueConstraint(
+                fields=["lineup", "slot"],
+                condition=models.Q(slot__isnull=False),
+                name="one_player_per_pitch_slot",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(slot__isnull=True) | models.Q(slot__lte=10),
+                name="pitch_slot_0_to_10",
+            ),
+        ]

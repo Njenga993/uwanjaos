@@ -44,7 +44,7 @@ class SubmitSquadTests(SquadCase):
         self.assertEqual(len(response.json()["players"]), 30)
         self.assertEqual(SquadMember.objects.filter(team=self.team).count(), 30)
         self.assertEqual(self.get().json()["players"][0], {"id": SquadMember.objects.get(shirt_number=1).id,
-                                                           "shirt_number": 1, "name": "Player 1"})
+                                                           "shirt_number": 1, "name": "Player 1", "position": ""})
 
     def test_empty_list_before_submitting(self):
         body = self.get().json()

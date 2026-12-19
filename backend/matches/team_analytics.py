@@ -50,6 +50,8 @@ def compute_team_analytics(team_id, fixtures):
     results = []
     biggest_win = None
     biggest_defeat = None
+    progress = []
+    running_points = 0
 
     for f in played:
         is_home = f.home_team_id == team_id
@@ -65,6 +67,19 @@ def compute_team_analytics(team_id, fixtures):
         else:
             result = "L"
         results.append(result)
+        running_points += WIN_POINTS if result == "W" else DRAW_POINTS if result == "D" else 0
+        progress.append(
+            {
+                "n": len(results),
+                "fixture_id": f.id,
+                "opponent": (f.away_team if is_home else f.home_team).club.name,
+                "venue": venue,
+                "scored": scored,
+                "conceded": conceded,
+                "result": result,
+                "points": running_points,
+            }
+        )
 
         for key in ("overall", venue):
             s = splits[key]
@@ -123,6 +138,7 @@ def compute_team_analytics(team_id, fixtures):
             "longest_unbeaten": _longest(results, "WD"),
             "longest_winless": _longest(results, "DL"),
         },
+        "progress": progress,
         "biggest_win": biggest_win,
         "biggest_defeat": biggest_defeat,
     }

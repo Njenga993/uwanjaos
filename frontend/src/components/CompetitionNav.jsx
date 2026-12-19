@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 import { fetchCompetition } from "../api/standings";
+import PrintButton from "./PrintButton";
 
 // Title block and tabs shared by the public competition pages.
 export default function CompetitionNav({ competitionId }) {
   const [info, setInfo] = useState(null);
+  const { pathname } = useLocation();
   useEffect(() => {
     let cancelled = false;
     fetchCompetition(competitionId)
@@ -24,12 +26,20 @@ export default function CompetitionNav({ competitionId }) {
     ["scorers", "Top scorers"],
     ["fairplay", "Fair play"],
   ];
+  const current = tabs.find(([path]) => pathname.endsWith(`/${path}`));
+  const printTitle = info ? `${info.name}${info.season ? ` ${info.season}` : ""} - ${current ? current[1] : "UwanjaOS"}` : undefined;
   return (
     <header className="comp-head">
       {info && (
         <>
-          <p className="eyebrow">{info.organisation}</p>
-          <h1>{info.name}</h1>
+          <div className="comp-title-row">
+            <div>
+              <p className="eyebrow">{info.organisation}</p>
+              <h1>{info.name}</h1>
+            </div>
+            <PrintButton title={printTitle} />
+          </div>
+          {current && <p className="print-only print-tab">{current[1]}</p>}
           <p className="muted">
             {info.format_label}
             {info.season ? ` | ${info.season}` : ""} | {info.teams} teams | {info.matches_played}/

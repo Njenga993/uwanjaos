@@ -52,3 +52,16 @@ export async function fetchMatchPreview(fixtureId) {
   const { data } = await api.get(`/api/fixtures/${fixtureId}/preview/`);
   return data;
 }
+
+export async function fetchArchive(competitionId) {
+  const { data } = await api.get(`/api/competitions/${competitionId}/archive/`);
+  return data;
+}
+
+export async function fetchPlayers({ q, competition, sort, page }) {
+  const params = { sort, page };
+  if (q) params.q = q;
+  if (competition) params.competition = competition;
+  const { data } = await api.get("/api/players/", { params });
+  return data;
+}

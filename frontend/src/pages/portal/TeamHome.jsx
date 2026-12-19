@@ -7,6 +7,7 @@ import PageHeader, { Stats } from "../../components/PageHeader";
 import ClubDetailsForm from "./ClubDetailsForm";
 import ClubEntries from "./ClubEntries";
 import ClubPlayers from "./ClubPlayers";
+import ClubLineups from "./ClubLineups";
 import ClubSquad from "./ClubSquad";
 
 export default function TeamHome() {
@@ -55,6 +56,7 @@ export default function TeamHome() {
     ["entries", "Entries"],
     ["players", "Players"],
     ["squads", "Squads"],
+    ["lineups", "Lineups"],
     ["club", "Club details"],
   ];
 
@@ -118,6 +120,7 @@ export default function TeamHome() {
         ) : (
           <ClubSquad club={club} canEdit={can.has("squad.manage")} />
         ))}
+      {tab === "lineups" && <ClubLineups club={club} canEdit={can.has("squad.manage")} />}
       {tab === "club" && (
         <ClubDetailsForm
           club={club}

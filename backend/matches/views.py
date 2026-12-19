@@ -43,6 +43,6 @@ class StandingsView(APIView):
                 "season": season.name if season else None,
                 "league": season.league.name if season else None,
                 "view": view,
-                "standings": compute_standings(competition, view),
+                "standings": compute_standings(competition, view, with_movement=True),
             }
         )

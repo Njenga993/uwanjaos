@@ -32,6 +32,7 @@ export default function PublicLayout() {
 
           <nav className="pill-links" aria-label="Main">
             <NavLink to="/" end>Competitions</NavLink>
+            <NavLink to="/players">Players</NavLink>
             <NavLink to="/news">News</NavLink>
 
             <div className="has-menu">
@@ -102,6 +103,7 @@ export default function PublicLayout() {
         <div id="pill-sheet" className={`pill-sheet ${open ? "open" : ""}`}>
           <SearchBox variant="sheet" onDone={() => setOpen(false)} />
           <NavLink to="/" end>Competitions</NavLink>
+          <NavLink to="/players">Players</NavLink>
           <NavLink to="/news">News</NavLink>
           <Link to="/account/signup">For clubs</Link>
           <Link to="/contact">Contact</Link>
@@ -120,6 +122,12 @@ export default function PublicLayout() {
         </div>
       </header>
 
+      <div className="print-only print-brand">
+        <strong>UwanjaOS</strong>
+        <span>{window.location.origin}</span>
+        <span>Printed {new Date().toLocaleDateString("en-KE", { dateStyle: "long" })}</span>
+      </div>
+
       <main className="container page">
         <Outlet />
       </main>
@@ -135,6 +143,7 @@ export default function PublicLayout() {
             <Link to="/">Competitions</Link>
             <Link to="/">Live tables</Link>
             <Link to="/">Top scorers</Link>
+            <Link to="/players">Players</Link>
             <Link to="/news">News</Link>
           </div>
           <div className="foot-col">
