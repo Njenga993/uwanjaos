@@ -11,12 +11,20 @@ class FixtureSerializer(serializers.ModelSerializer):
     home_team_id = serializers.IntegerField(read_only=True)
     away_team_id = serializers.IntegerField(read_only=True)
     competition_id = serializers.IntegerField(read_only=True)
+    home_crest = serializers.SerializerMethodField()
+    away_crest = serializers.SerializerMethodField()
     officials = serializers.SerializerMethodField()
     abandonment = serializers.SerializerMethodField()
 
     class Meta:
         model = Fixture
-        fields = ["id","round_number","home_team","away_team","kickoff","venue","status","home_goals","away_goals","stage","group","home_pens","away_pens","walkover","officials","abandonment","home_team_id","away_team_id","competition_id"]
+        fields = ["id","round_number","home_team","away_team","kickoff","venue","status","home_goals","away_goals","stage","group","home_pens","away_pens","walkover","officials","abandonment","home_team_id","away_team_id","competition_id","home_crest","away_crest"]
+
+    def get_home_crest(self, fixture):
+        return fixture.home_team.club.crest_url
+
+    def get_away_crest(self, fixture):
+        return fixture.away_team.club.crest_url
 
     def get_officials(self, fixture):
         from officials.services import officials_body

@@ -1,11 +1,26 @@
+import uuid
+
 from django.db import models
+
+
+def club_crest_path(instance, filename):
+    # A fresh name for every upload, so browsers never show an old crest.
+    return f"crests/{instance.id}-{uuid.uuid4().hex[:8]}.png"
+
 
 class Club(models.Model):
     name = models.CharField(max_length=150)
     county = models.CharField(max_length=80, blank=True)
     home_venue = models.CharField(max_length=150, blank=True)
     is_verified = models.BooleanField(default=False)
+    crest = models.ImageField(upload_to=club_crest_path, blank=True)  # optional club badge
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def crest_url(self):
+        """Relative URL (/media/...) of the crest, or None."""
+        return self.crest.url if self.crest else None
+
     class Meta:
         ordering = ["name"]
         constraints = [models.UniqueConstraint(fields=["name", "county"], name="uniq_club_name_per_county")]

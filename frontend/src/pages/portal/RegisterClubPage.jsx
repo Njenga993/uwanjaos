@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { getCounties, registerClub } from "../../api/club";
+import { getCounties, registerClub, uploadCrest } from "../../api/club";
 import { useAuth } from "../../auth/useAuth";
 import { ErrorList } from "../../components/Alerts";
 import Field from "../../components/Field";
@@ -15,6 +15,7 @@ export default function RegisterClubPage() {
   const [name, setName] = useState("");
   const [county, setCounty] = useState("");
   const [venue, setVenue] = useState("");
+  const [crest, setCrest] = useState(null);
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
 
@@ -39,6 +40,15 @@ export default function RegisterClubPage() {
         home_venue: venue.trim(),
       });
       if (res.status === 201) {
+        if (crest) {
+          // The crest is optional: if it fails the club still exists, and it
+          // can be added later under Club details.
+          try {
+            await uploadCrest(res.data.id, crest);
+          } catch {
+            /* ignore */
+          }
+        }
         await refresh(); // so the new club shows up among your workspaces
         navigate(`/portal/team/${res.data.id}`);
         return;
@@ -87,6 +97,17 @@ export default function RegisterClubPage() {
           onChange={(e) => setVenue(e.target.value)}
           hint="Used as the venue for your home fixtures."
         />
+
+        <div className="field">
+          <label htmlFor="club-crest">Club crest (optional)</label>
+          <input
+            id="club-crest"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(e) => setCrest(e.target.files?.[0] ?? null)}
+          />
+          <p className="hint">PNG, JPEG or WebP, under 2 MB. You can add or change it later.</p>
+        </div>
 
         <button className="btn" type="submit" disabled={busy || !name.trim() || !county}>
           {busy ? "Registering..." : "Register club"}

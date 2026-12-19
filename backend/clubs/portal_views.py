@@ -56,6 +56,7 @@ def club_summary(club, actions):
         "county": club.county,
         "home_venue": club.home_venue,
         "is_verified": club.is_verified,
+        "crest": club.crest_url,
         "can": sorted(actions),
     }
 

@@ -18,6 +18,21 @@ export async function fetchPlayerProfile(memberId) {
   return data;
 }
 
+export async function fetchSearch(q, limit, signal) {
+  const { data } = await api.get("/api/search/", { params: { q, limit }, signal });
+  return data;
+}
+
+export async function fetchRecentForm(competitionId, n) {
+  const { data } = await api.get(`/api/competitions/${competitionId}/recent-form/`, { params: { n } });
+  return data;
+}
+
+export async function fetchFairplay(competitionId) {
+  const { data } = await api.get(`/api/competitions/${competitionId}/fairplay/`);
+  return data;
+}
+
 export async function fetchPublicTeam(teamId) {
   const { data } = await api.get(`/api/teams/${teamId}/public/`);
   return data;

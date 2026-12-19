@@ -19,8 +19,10 @@ export default function CompetitionNav({ competitionId }) {
   const base = `/competitions/${competitionId}`;
   const tabs = [
     ["standings", "Table"],
+    ["form", "In form"],
     ["results", "Fixtures & results"],
     ["scorers", "Top scorers"],
+    ["fairplay", "Fair play"],
   ];
   return (
     <header className="comp-head">

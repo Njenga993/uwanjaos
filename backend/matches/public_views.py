@@ -21,6 +21,7 @@ from federation.models import Competition
 from .events import side_of
 from .models import Fixture, MatchEvent
 from .standings import compute_standings
+from .team_analytics import compute_team_analytics
 
 
 def _age(born, today=None):
@@ -255,6 +256,7 @@ class PublicTeamView(APIView):
             .select_related("home_team__club", "away_team__club")
             .order_by("kickoff", "round_number", "id")
         )
+        fixtures = list(fixtures)
         matches = [
             {
                 "id": f.id,
@@ -268,6 +270,8 @@ class PublicTeamView(APIView):
                 "away_team": f.away_team.club.name,
                 "home_team_id": f.home_team_id,
                 "away_team_id": f.away_team_id,
+                "home_crest": f.home_team.club.crest_url,
+                "away_crest": f.away_team.club.crest_url,
                 "home_goals": f.home_goals,
                 "away_goals": f.away_goals,
             }
@@ -277,6 +281,7 @@ class PublicTeamView(APIView):
             {
                 "id": team.id,
                 "club": team.club.name,
+                "crest": team.club.crest_url,
                 "county": team.club.county,
                 "home_venue": team.club.home_venue,
                 "competition": {
@@ -287,6 +292,7 @@ class PublicTeamView(APIView):
                     "organisation": competition.organisation.name,
                 },
                 "record": record,
+                "analytics": compute_team_analytics(team.id, fixtures),
                 "squad": squad,
                 "matches": matches,
             }

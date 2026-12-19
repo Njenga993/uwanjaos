@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { getFixtures } from "../../api/organiser";
+import Crest from "../../components/Crest";
 import CompetitionNav from "../../components/CompetitionNav";
 import OfficialsLine, { abandonmentText } from "../../components/OfficialsLine";
 import { formatKickoff } from "../../utils/format";
@@ -12,6 +13,7 @@ export default function ResultsPage() {
   const [fixtures, setFixtures] = useState(null);
   const [failed, setFailed] = useState(false);
   const [report, setReport] = useState(null);
+  const [filter, setFilter] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +30,11 @@ export default function ResultsPage() {
   }, [competitionId]);
 
   const rounds = new Map();
-  for (const f of fixtures ?? []) {
+  const needle = filter.trim().toLowerCase();
+  const shown = (fixtures ?? []).filter(
+    (f) => !needle || f.home_team.toLowerCase().includes(needle) || f.away_team.toLowerCase().includes(needle)
+  );
+  for (const f of shown) {
     if (!rounds.has(f.round_number)) rounds.set(f.round_number, []);
     rounds.get(f.round_number).push(f);
   }
@@ -39,6 +45,21 @@ export default function ResultsPage() {
       {failed && <p className="field-error">Could not load the fixtures.</p>}
       {!fixtures && !failed && <p>Loading...</p>}
       {fixtures && fixtures.length === 0 && <p className="muted">No fixtures yet.</p>}
+      {fixtures && fixtures.length > 0 && (
+        <div className="fixture-filter">
+          <input
+            type="search"
+            aria-label="Find a team's matches"
+            placeholder="Find a team's matches..."
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          {needle && <span className="muted">{shown.length} of {fixtures.length} matches</span>}
+        </div>
+      )}
+      {fixtures && fixtures.length > 0 && shown.length === 0 && (
+        <p className="muted">No team matches "{filter}".</p>
+      )}
       <div className="rounds">
         {[...rounds.entries()].map(([round, items]) => (
           <section key={round} className="round">
@@ -57,8 +78,9 @@ export default function ResultsPage() {
                   />
                   {f.group && <span className="chip spaced">{f.group}</span>}
                   <div className="fixture-teams">
-                    <Link className="fixture-home entity-link" to={`/teams/${f.home_team_id}`}>
+                    <Link className="fixture-home entity-link with-crest" to={`/teams/${f.home_team_id}`}>
                       {f.home_team}
+                      <Crest src={f.home_crest} name={f.home_team} size={30} />
                     </Link>
                     <span className="score-static">
                       {f.status === "played"
@@ -71,7 +93,8 @@ export default function ResultsPage() {
                         ? `${f.abandonment.home_goals} - ${f.abandonment.away_goals}`
                         : "v"}
                     </span>
-                    <Link className="fixture-away entity-link" to={`/teams/${f.away_team_id}`}>
+                    <Link className="fixture-away entity-link with-crest" to={`/teams/${f.away_team_id}`}>
+                      <Crest src={f.away_crest} name={f.away_team} size={30} />
                       {f.away_team}
                     </Link>
                   </div>

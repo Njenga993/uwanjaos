@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { updateClub } from "../../api/club";
+import { deleteCrest, updateClub, uploadCrest } from "../../api/club";
 import { ErrorList } from "../../components/Alerts";
+import Crest from "../../components/Crest";
 import Field from "../../components/Field";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 
@@ -12,6 +13,27 @@ export default function ClubDetailsForm({ club, counties, canEdit, onSaved }) {
   const [errors, setErrors] = useState([]);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [crestBusy, setCrestBusy] = useState(false);
+  const [crestMessage, setCrestMessage] = useState(null); // { ok, text }
+  const fileInput = useRef(null);
+
+  async function changeCrest(action, okText) {
+    setCrestBusy(true);
+    setCrestMessage(null);
+    try {
+      const res = await action();
+      if (res.status >= 200 && res.status < 300) {
+        setCrestMessage({ ok: true, text: okText });
+        onSaved();
+      } else {
+        setCrestMessage({ ok: false, text: errorMessages(res).join(" ") });
+      }
+    } catch {
+      setCrestMessage({ ok: false, text: NETWORK_MESSAGE });
+    }
+    setCrestBusy(false);
+    if (fileInput.current) fileInput.current.value = "";
+  }
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -41,6 +63,7 @@ export default function ClubDetailsForm({ club, counties, canEdit, onSaved }) {
   }
 
   return (
+    <>
     <form className="panel" onSubmit={onSubmit} noValidate>
       <h2>Club details</h2>
       <ErrorList messages={errors} />
@@ -85,5 +108,47 @@ export default function ClubDetailsForm({ club, counties, canEdit, onSaved }) {
         </button>
       )}
     </form>
+
+    <section className="panel">
+      <h2>Club crest</h2>
+      <p className="muted">
+        Optional. Your crest appears next to your club's name in tables, fixtures and match reports.
+      </p>
+      <div className="crest-field">
+        <Crest src={club.crest} name={club.name} size={84} />
+        {canEdit && (
+          <div>
+            <input
+              ref={fileInput}
+              id="cd-crest"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={crestBusy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) changeCrest(() => uploadCrest(club.id, file), "Crest saved.");
+              }}
+            />
+            <p className="hint">PNG, JPEG or WebP, at least 48 x 48 pixels, under 2 MB. A square image on a clear background works best.</p>
+            {club.crest && (
+              <button
+                type="button"
+                className="btn small secondary"
+                disabled={crestBusy}
+                onClick={() => changeCrest(() => deleteCrest(club.id), "Crest removed.")}
+              >
+                Remove crest
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {crestMessage && (
+        <p className={crestMessage.ok ? "notice success" : "field-error"} role={crestMessage.ok ? "status" : "alert"}>
+          {crestMessage.text}
+        </p>
+      )}
+    </section>
+    </>
   );
 }

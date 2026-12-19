@@ -21,6 +21,7 @@ from clubs.portal_views import (
     CountiesView,
     OpenCompetitionsView,
 )
+from clubs.crest_views import ClubCrestView
 from clubs.squad_views import SquadView
 from core.views import csrf, health
 from federation.organiser_views import (
@@ -45,6 +46,8 @@ from matches.event_views import (
     MatchReportView,
     WalkoverView,
 )
+from matches.search_views import SearchView
+from matches.stats_views import FairplayView, RecentFormView
 from matches.public_views import (TopScorersView, PlayerProfileView, PublicTeamView,
             PublicCompetitionsView, PublicCompetitionView)
 from matches.views import FixtureListView, StandingsView
@@ -61,6 +64,9 @@ urlpatterns = [
     path("api/competitions/<int:pk>/top-scorers/", TopScorersView.as_view()),
     path("api/players/<int:pk>/profile/", PlayerProfileView.as_view()),
     path("api/teams/<int:pk>/public/", PublicTeamView.as_view()),
+    path("api/search/", SearchView.as_view()),
+    path("api/competitions/<int:pk>/recent-form/", RecentFormView.as_view()),
+    path("api/competitions/<int:pk>/fairplay/", FairplayView.as_view()),
     path("api/fixtures/<int:pk>/report/", MatchReportView.as_view()),
     path("api/organisations/<slug:slug>/", OrganisationDetailView.as_view()),
     path("api/organisations/<slug:slug>/competitions/", OrganisationCompetitionsView.as_view()),
@@ -76,6 +82,7 @@ urlpatterns = [
     path("api/clubs/", ClubCreateView.as_view()),
     path("api/clubs/counties/", CountiesView.as_view()),
     path("api/clubs/<int:pk>/", ClubDetailView.as_view()),
+    path("api/clubs/<int:pk>/crest/", ClubCrestView.as_view()),
     path("api/clubs/<int:pk>/entries/", ClubEntriesView.as_view()),
     path("api/clubs/<int:pk>/entries/<int:team_id>/", ClubEntryDetailView.as_view()),
     path("api/competitions/open/", OpenCompetitionsView.as_view()),

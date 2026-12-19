@@ -22,6 +22,9 @@ import TeamHome from "./pages/portal/TeamHome";
 import PlayerProfilePage from "./pages/public/PlayerProfilePage";
 import ResultsPage from "./pages/public/ResultsPage";
 import TeamPublicPage from "./pages/public/TeamPublicPage";
+import FairplayPage from "./pages/public/FairplayPage";
+import FormPage from "./pages/public/FormPage";
+import SearchPage from "./pages/public/SearchPage";
 import StandingsPage from "./pages/public/StandingsPage";
 import TopScorersPage from "./pages/public/TopScorersPage";
 
@@ -39,12 +42,15 @@ export default function App() {
           path="competitions/:competitionId/results"
           element={<ResultsPage />}
         />
+        <Route path="competitions/:competitionId/form" element={<FormPage />} />
+        <Route path="competitions/:competitionId/fairplay" element={<FairplayPage />} />
         <Route
           path="competitions/:competitionId/scorers"
           element={<TopScorersPage />}
         />
         <Route path="players/:memberId" element={<PlayerProfilePage />} />
         <Route path="teams/:teamId" element={<TeamPublicPage />} />
+        <Route path="search" element={<SearchPage />} />
       </Route>
 
       {/* Account pages. These paths match the links in allauth's emails. */}

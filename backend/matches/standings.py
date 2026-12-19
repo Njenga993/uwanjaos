@@ -28,6 +28,7 @@ def compute_standings(competition, view="overall"):
         team.id: {
             "team_id": team.id,
             "team": team.club.name,
+            "crest": team.club.crest_url,
             "played": 0,
             "won": 0,
             "drawn": 0,

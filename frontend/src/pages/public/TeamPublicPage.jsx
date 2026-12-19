@@ -2,9 +2,141 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { fetchPublicTeam } from "../../api/standings";
+import Crest from "../../components/Crest";
 import FormStrip from "../../components/FormStrip";
 import { formatKickoff } from "../../utils/format";
 import MatchReport from "../portal/MatchReport";
+
+const SPLITS = [
+  ["overall", "Overall"],
+  ["home", "Home"],
+  ["away", "Away"],
+];
+
+function resultText(m) {
+  return `${m.scored}-${m.conceded} ${m.venue === "home" ? "v" : "at"} ${m.opponent}`;
+}
+
+// Clean sheets, home/away split, streaks and best/worst results.
+function Analytics({ data }) {
+  const [view, setView] = useState("overall");
+  if (!data || data.overall.played === 0) return null;
+  const s = data[view];
+  const { streaks, biggest_win: win, biggest_defeat: loss } = data;
+  const streakWord = { W: "won", D: "drawn", L: "lost" };
+
+  const tiles = [
+    ["Clean sheets", s.clean_sheets],
+    ["Failed to score", s.failed_to_score],
+    ["Goals per match", s.avg_for.toFixed(2)],
+    ["Conceded per match", s.avg_against.toFixed(2)],
+    ["Points per match", s.points_per_game.toFixed(2)],
+  ];
+
+  return (
+    <>
+      <div className="section-head" style={{ margin: "26px 0 12px" }}>
+        <h2>Analytics</h2>
+        <div className="tabs" role="tablist" aria-label="Analytics view">
+          {SPLITS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              className={`tab ${view === key ? "active" : ""}`}
+              onClick={() => setView(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="stat-row">
+        {tiles.map(([label, value]) => (
+          <div key={label} className="stat">
+            <strong>{value}</strong>
+            <span className="muted">{label}</span>
+          </div>
+        ))}
+      </div>
+
+      {s.played === 0 ? (
+        <p className="muted">No {view} matches played yet.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="standings analytics-table">
+            <thead>
+              <tr>
+                <th className="left"></th>
+                <th>P</th>
+                <th>W</th>
+                <th>D</th>
+                <th>L</th>
+                <th>GF</th>
+                <th>GA</th>
+                <th>GD</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SPLITS.map(([key, label]) => {
+                const row = data[key];
+                return (
+                  <tr key={key} className={key === view ? "me" : ""}>
+                    <td className="left team">{label}</td>
+                    <td>{row.played}</td>
+                    <td>{row.won}</td>
+                    <td>{row.drawn}</td>
+                    <td>{row.lost}</td>
+                    <td>{row.goals_for}</td>
+                    <td>{row.goals_against}</td>
+                    <td>{signed(row.goal_difference)}</td>
+                    <td>
+                      <strong>{row.points}</strong>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <ul className="highlights">
+        {streaks.current && (
+          <li>
+            <span className="muted">Current run</span>
+            <strong>
+              {streakWord[streaks.current.result]} {streaks.current.length} in a row
+            </strong>
+          </li>
+        )}
+        <li>
+          <span className="muted">Longest unbeaten run</span>
+          <strong>{streaks.longest_unbeaten} matches</strong>
+        </li>
+        <li>
+          <span className="muted">Longest winning run</span>
+          <strong>{streaks.longest_win} matches</strong>
+        </li>
+        {win && (
+          <li>
+            <span className="muted">Biggest win</span>
+            <strong>{resultText(win)}</strong>
+          </li>
+        )}
+        {loss && (
+          <li>
+            <span className="muted">Heaviest defeat</span>
+            <strong>{resultText(loss)}</strong>
+          </li>
+        )}
+      </ul>
+    </>
+  );
+}
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 
@@ -38,7 +170,10 @@ export default function TeamPublicPage() {
     <section className="team-public">
       <header className="comp-head">
         <p className="eyebrow">{comp.organisation}</p>
-        <h1>{team.club}</h1>
+        <h1 className="team-title">
+          <Crest src={team.crest} name={team.club} size={64} />
+          {team.club}
+        </h1>
         <p className="muted">
           <Link className="entity-link" to={compPath}>
             {comp.name}
@@ -75,13 +210,14 @@ export default function TeamPublicPage() {
         </div>
       )}
 
+      <Analytics data={team.analytics} />
+
       <h2 style={{ margin: "26px 0 12px" }}>Matches</h2>
       {team.matches.length === 0 ? (
         <p className="muted">No fixtures yet.</p>
       ) : (
         <ul className="fixture-list">
           {team.matches.map((f) => {
-            const home = f.home_team_id === team.id;
             const played = f.status === "played";
             return (
               <li key={f.id} className="fixture-row clickable">
@@ -93,17 +229,25 @@ export default function TeamPublicPage() {
                 />
                 <div className="fixture-teams">
                   {f.home_team_id === team.id ? (
-                    <span className="fixture-home">{f.home_team}</span>
-                  ) : (
-                    <Link className="fixture-home entity-link" to={`/teams/${f.home_team_id}`}>
+                    <span className="fixture-home with-crest">
                       {f.home_team}
+                      <Crest src={f.home_crest} name={f.home_team} size={28} />
+                    </span>
+                  ) : (
+                    <Link className="fixture-home entity-link with-crest" to={`/teams/${f.home_team_id}`}>
+                      {f.home_team}
+                      <Crest src={f.home_crest} name={f.home_team} size={28} />
                     </Link>
                   )}
                   <span className="score-static">{played ? `${f.home_goals} - ${f.away_goals}` : "v"}</span>
-                  {!home ? (
-                    <span className="fixture-away">{f.away_team}</span>
+                  {f.away_team_id === team.id ? (
+                    <span className="fixture-away with-crest">
+                      <Crest src={f.away_crest} name={f.away_team} size={28} />
+                      {f.away_team}
+                    </span>
                   ) : (
-                    <Link className="fixture-away entity-link" to={`/teams/${f.away_team_id}`}>
+                    <Link className="fixture-away entity-link with-crest" to={`/teams/${f.away_team_id}`}>
+                      <Crest src={f.away_crest} name={f.away_team} size={28} />
                       {f.away_team}
                     </Link>
                   )}

@@ -40,3 +40,11 @@ export const payEntry = (clubId, teamId, phone) =>
 // Demo only (server in simulate mode): pretend the phone approved or declined.
 export const simulatePayment = (clubId, teamId, paymentId, success) =>
   api.post(`/api/clubs/${clubId}/entries/${teamId}/payment/${paymentId}/simulate/`, { success }, loose);
+
+// Club crest (optional badge). `file` is a File from an <input type="file">.
+export const uploadCrest = (clubId, file) => {
+  const body = new FormData();
+  body.append("crest", file);
+  return api.post(`/api/clubs/${clubId}/crest/`, body, loose);
+};
+export const deleteCrest = (clubId) => api.delete(`/api/clubs/${clubId}/crest/`, loose);

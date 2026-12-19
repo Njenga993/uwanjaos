@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import Crest from "./Crest";
+
 import FormStrip from "./FormStrip";
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -28,7 +30,8 @@ export default function StandingsTable({ rows }) {
             <tr key={row.team_id} className={row.position === 1 ? "leader" : ""}>
               <td>{row.position}</td>
               <td className="left team">
-                <Link className="entity-link" to={`/teams/${row.team_id}`}>
+                <Link className="entity-link with-crest" to={`/teams/${row.team_id}`}>
+                  <Crest src={row.crest} name={row.team} size={26} />
                   {row.team}
                 </Link>
               </td>

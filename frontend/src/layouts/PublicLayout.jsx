@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import Logo from "../components/Logo";
+import SearchBox from "../components/SearchBox";
 import { useAuth } from "../auth/useAuth";
 import "../nav.css";
 
@@ -69,6 +70,8 @@ export default function PublicLayout() {
             {authed && <Link to="/portal">Portal</Link>}
           </nav>
 
+          <SearchBox />
+
           <div className="pill-actions">
             {authed ? (
               <>
@@ -96,6 +99,7 @@ export default function PublicLayout() {
         </div>
 
         <div id="pill-sheet" className={`pill-sheet ${open ? "open" : ""}`}>
+          <SearchBox variant="sheet" onDone={() => setOpen(false)} />
           <NavLink to="/" end>Competitions</NavLink>
           <Link to="/account/signup">For clubs</Link>
           <Link to="/account/signup">For organisers</Link>

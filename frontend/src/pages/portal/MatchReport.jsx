@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { getMatchReport } from "../../api/organiser";
+import Crest from "../../components/Crest";
 import OfficialsLine, { abandonmentText } from "../../components/OfficialsLine";
 import { NETWORK_MESSAGE } from "../../utils/errors";
 import { formatKickoff } from "../../utils/format";
@@ -42,10 +43,11 @@ function Describe({ ev, onNavigate }) {
   return who;
 }
 
-function TeamLink({ id, name, onNavigate }) {
+function TeamLink({ id, name, crest, size, onNavigate }) {
   if (!id) return <>{name}</>;
   return (
-    <Link className="entity-link" to={`/teams/${id}`} onClick={onNavigate}>
+    <Link className={`entity-link ${size ? "with-crest" : ""}`} to={`/teams/${id}`} onClick={onNavigate}>
+      {size ? <Crest src={crest} name={name} size={size} /> : null}
       {name}
     </Link>
   );
@@ -107,9 +109,9 @@ export default function MatchReport({ fixtureId, fixture, onClose }) {
               {f.venue ? ` | ${f.venue}` : ""}
             </p>
             <h3 className="report-score">
-              <TeamLink id={f.home_team_id} name={f.home_team} onNavigate={onClose} />
+              <TeamLink id={f.home_team_id} name={f.home_team} crest={f.home_crest} size={34} onNavigate={onClose} />
               <span className="report-result">{score}</span>
-              <TeamLink id={f.away_team_id} name={f.away_team} onNavigate={onClose} />
+              <TeamLink id={f.away_team_id} name={f.away_team} crest={f.away_crest} size={34} onNavigate={onClose} />
             </h3>
             {f.abandonment && <p className="notice info">{abandonmentText(f.abandonment)}.</p>}
             <OfficialsLine officials={f.officials} />
