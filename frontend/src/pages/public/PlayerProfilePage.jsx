@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { fetchPlayerProfile } from "../../api/standings";
+import { clip, count } from "../../seo";
+import usePageMeta from "../../utils/usePageMeta";
 import MatchReport from "../portal/MatchReport";
 
 const WORDS = { goal: "Goal", own_goal: "Own goal", yellow: "Yellow card", red: "Red card" };
@@ -22,6 +24,15 @@ export default function PlayerProfilePage() {
       cancelled = true;
     };
   }, [memberId]);
+
+  usePageMeta(
+    player
+      ? {
+          title: `${player.name} (${player.club})`,
+          description: clip(`${player.name} plays for ${player.club}. ${count(player.totals.goals, "goal")}, ${count(player.totals.assists, "assist")}, ${count(player.totals.yellow, "yellow card")} and ${count(player.totals.red, "red card")}.`),
+        }
+      : null,
+  );
 
   if (failed) return <p className="field-error">This player could not be found.</p>;
   if (!player) return <p>Loading...</p>;

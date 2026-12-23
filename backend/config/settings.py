@@ -279,6 +279,8 @@ STORAGES = {
     },
 }
 if os.getenv('AWS_STORAGE_BUCKET_NAME'):
+    from botocore.config import Config as S3ClientConfig
+
     STORAGES['default'] = {
         'BACKEND': 'storages.backends.s3.S3Storage',
         'OPTIONS': {
@@ -292,7 +294,22 @@ if os.getenv('AWS_STORAGE_BUCKET_NAME'):
             'querystring_expire': 3600,
             'default_acl': None,
             'file_overwrite': False,
+            # Fail fast instead of hanging until the web worker is killed.
+            'client_config': S3ClientConfig(
+                connect_timeout=5, read_timeout=20, retries={'max_attempts': 2}
+            ),
         },
+    }
+
+# On a server, send errors (with the full traceback) to the platform's log.
+# In development Django already prints them in the terminal.
+if not DEBUG:
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'formatters': {'plain': {'format': '[%(levelname)s] %(name)s: %(message)s'}},
+        'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'}},
+        'root': {'handlers': ['console'], 'level': os.getenv('LOG_LEVEL', 'WARNING')},
     }
 
 # Cookies and CSRF

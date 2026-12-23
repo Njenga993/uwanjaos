@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import { fetchCompetition } from "../api/standings";
+import usePageMeta from "../utils/usePageMeta";
+import { clip } from "../seo";
 import PrintButton from "./PrintButton";
 
 // Title block and tabs shared by the public competition pages.
@@ -27,6 +29,14 @@ export default function CompetitionNav({ competitionId }) {
     ["fairplay", "Fair play"],
   ];
   const current = tabs.find(([path]) => pathname.endsWith(`/${path}`));
+  usePageMeta(
+    info && current
+      ? {
+          title: `${info.name}${info.season ? ` ${info.season}` : ""}: ${current[1]}`,
+          description: clip(`${current[1]} for ${info.name}${info.season ? ` ${info.season}` : ""} (${info.organisation}). ${info.teams} teams, ${info.matches_played} of ${info.matches_total} matches played.`),
+        }
+      : null,
+  );
   const printTitle = info ? `${info.name}${info.season ? ` ${info.season}` : ""} - ${current ? current[1] : "UwanjaOS"}` : undefined;
   return (
     <header className="comp-head">

@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 
 from .spa import spa_index
+from .seo import robots_txt, sitemap_xml
 
 from accounts.views import MeView
 from clubs.player_views import (
@@ -134,6 +135,10 @@ urlpatterns = [
     path("api/officials/me/", MyOfficiatingView.as_view()),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += [
+    path("robots.txt", robots_txt),
+    path("sitemap.xml", sitemap_xml),
+]
 
 # On a server the built React site is served from the same address as the API.
 # Any other address (/competitions/7/results, /portal/...) gets index.html and the

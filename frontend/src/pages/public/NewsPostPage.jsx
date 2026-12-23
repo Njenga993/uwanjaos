@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { fetchNewsPost } from "../../api/content";
+import { clip } from "../../seo";
 import { formatDay } from "../../utils/format";
+import usePageMeta from "../../utils/usePageMeta";
 
 export default function NewsPostPage() {
   const { slug } = useParams();
@@ -20,6 +22,8 @@ export default function NewsPostPage() {
       cancelled = true;
     };
   }, [slug]);
+
+  usePageMeta(post ? { title: post.title, description: clip(post.summary || post.body) } : null);
 
   if (failed) {
     return (

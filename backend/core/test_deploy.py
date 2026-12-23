@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -33,7 +34,9 @@ def load_settings(**env):
         "'frontend': settings.FRONTEND_URL, 'db': settings.DATABASES['default']['ENGINE'],"
         "'storage': settings.STORAGES['default']['BACKEND'], 'ssl': getattr(settings, 'SECURE_SSL_REDIRECT', None),"
         "'mw': settings.MIDDLEWARE, 'mailer': settings.MAILERS['default']['BACKEND'],"
-        "'proxies': settings.REST_FRAMEWORK.get('NUM_PROXIES'), 'cookie': settings.SESSION_COOKIE_SECURE}))"
+        "'proxies': settings.REST_FRAMEWORK.get('NUM_PROXIES'), 'cookie': settings.SESSION_COOKIE_SECURE,"
+        "'logroot': getattr(settings, 'LOGGING', {}).get('root'),"
+        "'s3timeouts': settings.STORAGES['default'].get('OPTIONS', {}).get('client_config') is not None}))"
     )
     return subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(BACKEND)!r}); exec({code!r})"],
                           capture_output=True, text=True, env=clean, cwd=tempfile.gettempdir())
@@ -83,6 +86,16 @@ class ProductionSettingsTests(TestCase):
         result = load_settings(**self.PROD, SECURE_SSL_REDIRECT="False")
         self.assertFalse(json.loads(result.stdout)["ssl"])
 
+    def test_server_errors_are_logged_and_storage_calls_time_out(self):
+        prod = {**self.PROD, "AWS_STORAGE_BUCKET_NAME": "bucket", "AWS_ACCESS_KEY_ID": "k", "AWS_SECRET_ACCESS_KEY": "s",
+                "AWS_S3_ENDPOINT_URL": "https://example.r2.cloudflarestorage.com"}
+        data = json.loads(load_settings(**prod).stdout)
+        self.assertEqual(data["logroot"]["handlers"], ["console"])
+        self.assertTrue(data["s3timeouts"])
+        # Development keeps Django's own logging.
+        dev = json.loads(load_settings().stdout)
+        self.assertIsNone(dev["logroot"])
+
 
 class SpaTests(TestCase):
     def test_pages_fall_back_to_index_html_but_the_api_does_not(self):
@@ -95,6 +108,18 @@ class SpaTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"UwanjaOS app", response.content)
                 self.assertEqual(response["Cache-Control"], "no-cache")
+
+    def test_site_address_placeholder_becomes_the_real_address(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "index.html").write_text(
+                '<meta property="og:image" content="__SITE_URL__og-image.png">', encoding="utf-8"
+            )
+            from config import spa
+            from django.test import RequestFactory
+            with override_settings(FRONTEND_DIST=Path(folder)):
+                response = spa.spa_index(RequestFactory().get("/news"))
+        self.assertIn(b'content="http://testserver/og-image.png"', response.content)
+        self.assertNotIn(b"__SITE_URL__", response.content)
 
     def test_missing_build_is_a_404_not_a_crash(self):
         from config import spa
@@ -173,3 +198,36 @@ class SignupEmailTests(TestCase):
         self.assertNotIn("localhost:8000!", body)
         self.assertNotIn("localhost:8000.", body)
         self.assertEqual(mail.outbox[-1].subject, "UwanjaOS: Please Confirm Your Email Address")
+
+
+class SearchEngineFileTests(TestCase):
+    def get(self, view, path):
+        from django.test import RequestFactory
+        return view(RequestFactory().get(path))
+
+    def test_robots_txt_hides_private_areas_and_points_to_the_sitemap(self):
+        from config import seo
+        response = self.get(seo.robots_txt, "/robots.txt")
+        text = response.content.decode()
+        self.assertEqual(response["Content-Type"], "text/plain")
+        self.assertIn("Allow: /\n", text)
+        for path in ("/admin/", "/api/", "/_allauth/", "/portal/", "/account/"):
+            self.assertIn(f"Disallow: {path}\n", text)
+        self.assertTrue(text.endswith("Sitemap: http://testserver/sitemap.xml\n"))
+
+    def test_sitemap_is_valid_xml_listing_the_public_pages(self):
+        from xml.etree import ElementTree
+        from config import seo
+        response = self.get(seo.sitemap_xml, "/sitemap.xml")
+        self.assertEqual(response["Content-Type"], "application/xml")
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [e.text for e in ElementTree.fromstring(response.content).findall("s:url/s:loc", ns)]
+        self.assertIn("http://testserver/", locs)
+        self.assertIn("http://testserver/news", locs)
+        self.assertIn("http://testserver/privacy", locs)
+        self.assertFalse([loc for loc in locs if "portal" in loc or "admin" in loc or "account" in loc])
+
+    def test_the_urls_are_served_ahead_of_the_catch_all(self):
+        from django.urls import resolve
+        self.assertEqual(resolve("/robots.txt").func.__name__, "robots_txt")
+        self.assertEqual(resolve("/sitemap.xml").func.__name__, "sitemap_xml")

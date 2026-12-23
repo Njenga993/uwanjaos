@@ -6,7 +6,9 @@ import Crest from "../../components/Crest";
 import FormStrip from "../../components/FormStrip";
 import PointsChart from "../../components/PointsChart";
 import PrintButton from "../../components/PrintButton";
+import { clip } from "../../seo";
 import { formatKickoff } from "../../utils/format";
+import usePageMeta from "../../utils/usePageMeta";
 import MatchReport from "../portal/MatchReport";
 
 const SPLITS = [
@@ -212,6 +214,15 @@ export default function TeamPublicPage() {
       cancelled = true;
     };
   }, [teamId]);
+
+  usePageMeta(
+    team
+      ? {
+          title: `${team.club}: results, squad and table position`,
+          description: clip(`Results, squad and league position for ${team.club} in the ${team.competition.name} (${team.competition.organisation}).`),
+        }
+      : null,
+  );
 
   if (failed) return <p className="field-error">This team could not be found.</p>;
   if (!team) return <p>Loading...</p>;
