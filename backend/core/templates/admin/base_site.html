@@ -1,0 +1,53 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('UwanjaOS admin') }}{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'core/admin.css' %}">
+{% endblock %}
+
+{% block extrahead %}{{ block.super }}
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta name="theme-color" content="#0a3629">
+{% endblock %}
+
+{# Runs before Django's theme.js, which would otherwise store "auto" first. #}
+{% block dark-mode-vars %}
+<script>
+  // First visit: follow the website's light/dark choice, otherwise start dark.
+  // After that Django's own sun/moon button in the header takes over.
+  (function () {
+    try {
+      if (!localStorage.getItem("theme")) {
+        var s = localStorage.getItem("uwanjaos-theme");
+        var t = s === "light" || s === "dark" ? s : "dark";
+        localStorage.setItem("theme", t);
+        document.documentElement.dataset.theme = t;
+      }
+    } catch (e) {}
+  })();
+</script>
+{{ block.super }}
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}" class="uw-brand">
+    <svg class="uw-mark" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#0f4a35"/>
+      <rect x="9" y="9" width="46" height="46" rx="8" fill="none" stroke="#f1ead6" stroke-width="3"/>
+      <line x1="32" y1="9" x2="32" y2="55" stroke="#f1ead6" stroke-width="3"/>
+      <circle cx="32" cy="32" r="9" fill="none" stroke="#f1ead6" stroke-width="3"/>
+      <circle cx="32" cy="32" r="3.6" fill="#e07b39"/>
+    </svg>
+    <span class="uw-name">Uwanja<b>OS</b></span>
+    <span class="uw-tag">{{ site_header|default:"admin" }}</span>
+  </a>
+</div>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

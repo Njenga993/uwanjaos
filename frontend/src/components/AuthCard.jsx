@@ -5,6 +5,7 @@ import { useAuth } from "../auth/useAuth";
 import { ErrorList } from "./Alerts";
 import { BrandLockup } from "./AuthBrand";
 import Field from "./Field";
+import ThemeToggle from "./ThemeToggle";
 
 import "../auth.css";
 
@@ -75,6 +76,7 @@ export default function AuthCard() {
 
   return (
     <div className="auth-container">
+      <ThemeToggle className="floating" />
       <div className={`auth-box ${mode}`}>
         {/* The sliding photo panel */}
         <div className="auth-slider" aria-hidden={false}>

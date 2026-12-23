@@ -1,0 +1,204 @@
+/* UwanjaOS look for the Django admin: deep pitch green, clay orange, cream.
+   Django's admin runs on these CSS variables, so this file only changes colours
+   and a few shapes. Do not reference images or fonts by address here: the production
+   static-file storage rewrites those and fails if a target is missing. */
+
+html[data-theme="light"],
+:root {
+    --primary: #0f4c3a;
+    --secondary: #0f4c3a;
+    --accent: #e87c49;
+    --primary-fg: #fff;
+
+    --body-fg: #17231d;
+    --body-bg: #fbfaf5;
+    --body-quiet-color: #5f6d65;
+    --body-medium-color: #34443b;
+    --body-loud-color: #0a1510;
+
+    --header-color: #e9e5da;
+    --header-branding-color: #e87c49;
+    --header-bg: #0f4c3a;
+    --header-link-color: #f4f1e8;
+
+    --breadcrumbs-fg: #bcd3c8;
+    --breadcrumbs-link-fg: #fff;
+    --breadcrumbs-bg: #0a3629;
+
+    --link-fg: #0f4c3a;
+    --link-hover-color: #c1622e;
+    --link-selected-fg: #0f4c3a;
+
+    --hairline-color: #e8e3d3;
+    --border-color: #d6d0bd;
+
+    --error-fg: #b4281b;
+
+    --message-debug-bg: #efece0;
+    --message-info-bg: #e4eef7;
+    --message-success-bg: #dcefe4;
+    --message-warning-bg: #fbecd2;
+    --message-error-bg: #fbe5e1;
+
+    --darkened-bg: #f3f0e4;
+    --selected-bg: #e6efe9;
+    --selected-row: #eef4e6;
+
+    --button-fg: #fff;
+    --button-bg: #0f4c3a;
+    --button-hover-bg: #0a3629;
+    --default-button-bg: #b4561f;
+    --default-button-hover-bg: #8f4317;
+    --close-button-bg: #6b786f;
+    --close-button-hover-bg: #34443b;
+    --delete-button-bg: #b4281b;
+    --delete-button-hover-bg: #8f1f15;
+
+    --object-tools-fg: #fff;
+    --object-tools-bg: #0f4c3a;
+    --object-tools-hover-bg: #0a3629;
+
+    --font-family-primary: "Inter", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --primary: #0a3629;
+        --primary-fg: #f4f1e8;
+        --body-fg: #e9efe9;
+        --body-bg: #0d1511;
+        --body-quiet-color: #94a69c;
+        --body-medium-color: #c5d1c9;
+        --body-loud-color: #fff;
+        --header-bg: #0a3629;
+        --breadcrumbs-link-fg: #e9efe9;
+        --breadcrumbs-bg: #12281f;
+        --link-fg: #8fc7ae;
+        --link-hover-color: #e87c49;
+        --link-selected-fg: #8fc7ae;
+        --hairline-color: #1d2b24;
+        --border-color: #2c3d34;
+        --error-fg: #f19a90;
+        --message-debug-bg: #2a342e;
+        --message-info-bg: #1b2c3d;
+        --message-success-bg: #12402d;
+        --message-warning-bg: #4a3414;
+        --message-error-bg: #4a1c18;
+        --darkened-bg: #15201a;
+        --selected-bg: #1a2721;
+        --selected-row: #1d3128;
+        --button-bg: #1f7a5d;
+        --button-hover-bg: #17604a;
+        --default-button-bg: #c1622e;
+        --default-button-hover-bg: #e87c49;
+        --close-button-bg: #2f4238;
+        --close-button-hover-bg: #4a6356;
+        --delete-button-bg: #b3392b;
+        --delete-button-hover-bg: #d44a3a;
+        --object-tools-bg: #1f7a5d;
+        --object-tools-hover-bg: #17604a;
+    }
+}
+
+html[data-theme="dark"] {
+    --primary: #0a3629;
+    --primary-fg: #f4f1e8;
+    --body-fg: #e9efe9;
+    --body-bg: #0d1511;
+    --body-quiet-color: #94a69c;
+    --body-medium-color: #c5d1c9;
+    --body-loud-color: #fff;
+    --header-bg: #0a3629;
+    --breadcrumbs-link-fg: #e9efe9;
+    --breadcrumbs-bg: #12281f;
+    --link-fg: #8fc7ae;
+    --link-hover-color: #e87c49;
+    --link-selected-fg: #8fc7ae;
+    --hairline-color: #1d2b24;
+    --border-color: #2c3d34;
+    --error-fg: #f19a90;
+    --message-debug-bg: #2a342e;
+    --message-info-bg: #1b2c3d;
+    --message-success-bg: #12402d;
+    --message-warning-bg: #4a3414;
+    --message-error-bg: #4a1c18;
+    --darkened-bg: #15201a;
+    --selected-bg: #1a2721;
+    --selected-row: #1d3128;
+    --button-bg: #1f7a5d;
+    --button-hover-bg: #17604a;
+    --default-button-bg: #c1622e;
+    --default-button-hover-bg: #e87c49;
+    --close-button-bg: #2f4238;
+    --close-button-hover-bg: #4a6356;
+    --delete-button-bg: #b3392b;
+    --delete-button-hover-bg: #d44a3a;
+    --object-tools-bg: #1f7a5d;
+    --object-tools-hover-bg: #17604a;
+}
+
+/* ---------- Shape and polish ---------- */
+body { background: var(--body-bg); }
+#header { padding: 12px 28px; box-shadow: 0 2px 14px rgba(8, 30, 22, 0.25); }
+#branding h1, #site-name { margin: 0; }
+.uw-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.uw-brand:hover { text-decoration: none; }
+.uw-mark { display: block; border-radius: 9px; outline: 1px solid rgba(244, 241, 232, 0.28); }
+.uw-name { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.01em; color: #f4f1e8; }
+.uw-name b { color: var(--accent); font-weight: 700; }
+.uw-tag {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #0a3629; background: var(--accent); padding: 3px 9px; border-radius: 999px;
+}
+#user-tools { font-size: 0.82rem; letter-spacing: 0.02em; }
+#user-tools a { border-bottom: 0; opacity: 0.9; }
+#user-tools a:hover, #user-tools a:focus { opacity: 1; color: var(--accent); }
+
+div.breadcrumbs { padding: 12px 28px; }
+
+.module { border-radius: 12px; overflow: hidden; border: 1px solid var(--hairline-color); }
+.module caption, .module h2, .inline-group h2 {
+    background: var(--primary); color: #f4f1e8; letter-spacing: 0.03em;
+}
+.module caption a, .module h2 a { color: #f4f1e8; }
+.module caption a:hover { color: var(--accent); }
+#content-main .module { box-shadow: 0 1px 2px rgba(15, 40, 30, 0.05); }
+.dashboard .module table th { width: 100%; }
+
+.button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 8px; }
+.submit-row { border-radius: 12px; }
+a.button.default, input[type=submit].default, .submit-row input.default { background: var(--default-button-bg); }
+a.button.default:hover, input[type=submit].default:hover, .submit-row input.default:hover { background: var(--default-button-hover-bg); }
+.object-tools a { border-radius: 999px; }
+
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number],
+input[type=tel], input[type=date], input[type=time], textarea, select, .vTextField {
+    border-radius: 8px; background: var(--body-bg); color: var(--body-fg); border-color: var(--border-color);
+}
+input:focus, textarea:focus, select:focus { border-color: var(--link-fg); outline: 2px solid var(--selected-bg); outline-offset: 0; }
+
+#changelist-filter { border-radius: 12px; overflow: hidden; }
+#changelist-filter h2 { background: var(--primary); color: #f4f1e8; }
+#changelist-filter li.selected a { color: var(--accent); }
+#changelist table thead th { background: var(--darkened-bg); }
+#toolbar { border-radius: 12px 12px 0 0; }
+.paginator a:link, .paginator a:visited { background: var(--button-bg); border-radius: 6px; }
+.paginator a:hover { background: var(--button-hover-bg); }
+.messagelist li { border-radius: 10px; }
+
+/* The left menu (module list) */
+#nav-sidebar { background: var(--darkened-bg); }
+.toggle-nav-sidebar { background: var(--darkened-bg); }
+
+/* ---------- Login page ---------- */
+body.login { background: var(--darkened-bg); }
+body.login #container {
+    border-radius: 20px; border: 1px solid var(--hairline-color); overflow: hidden;
+    box-shadow: 0 24px 70px rgba(8, 30, 22, 0.18); margin-top: 8vh;
+}
+body.login #header { justify-content: space-between; padding: 18px 24px; }
+body.login #content { padding: 24px 28px 28px; }
+body.login .submit-row { padding: 0; background: none; border: 0; margin-top: 18px; }
+body.login .submit-row input { width: 100%; padding: 12px; font-size: 1rem; }
+body.login .form-row label { font-weight: 600; }
+body.login .password-reset-link { text-align: center; }

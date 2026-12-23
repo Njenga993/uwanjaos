@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import Logo from "../components/Logo";
 import SearchBox from "../components/SearchBox";
+import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../auth/useAuth";
 import "../nav.css";
 
@@ -87,6 +88,8 @@ export default function PublicLayout() {
               </>
             )}
           </div>
+
+          <ThemeToggle />
 
           <button
             type="button"

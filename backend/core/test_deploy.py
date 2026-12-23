@@ -231,3 +231,33 @@ class SearchEngineFileTests(TestCase):
         from django.urls import resolve
         self.assertEqual(resolve("/robots.txt").func.__name__, "robots_txt")
         self.assertEqual(resolve("/sitemap.xml").func.__name__, "sitemap_xml")
+
+
+class AdminBrandingTests(TestCase):
+    def test_login_page_wears_the_uwanjaos_branding(self):
+        page = self.client.get("/admin/login/").content.decode()
+        self.assertIn("Uwanja<b>OS</b>", page)
+        self.assertIn("core/admin.css", page)
+        self.assertIn("UwanjaOS admin", page)  # browser tab title
+        self.assertNotIn("Django administration", page)
+
+    def test_signed_in_admin_says_manage_uwanjaos(self):
+        boss = get_user_model().objects.create_superuser("boss@example.com", "a-very-long-passphrase-1")
+        self.client.force_login(boss)
+        page = self.client.get("/admin/").content.decode()
+        self.assertIn("Manage UwanjaOS", page)
+        self.assertIn("Uwanja<b>OS</b>", page)
+
+    def test_the_stylesheet_ships_and_is_safe_for_production_static_storage(self):
+        from django.contrib.staticfiles import finders
+        path = finders.find("core/admin.css")
+        self.assertIsNotNone(path)
+        css = Path(path).read_text(encoding="utf-8")
+        self.assertIn("--header-bg: #0f4c3a", css)
+        # The manifest storage rewrites url(...) and fails if a target is missing.
+        self.assertNotIn("url(", css)
+
+    def test_theme_default_runs_before_djangos_own_theme_script(self):
+        page = self.client.get("/admin/login/").content.decode()
+        ours = page.index('localStorage.getItem("theme")')
+        self.assertLess(ours, page.index("admin/js/theme.js"))

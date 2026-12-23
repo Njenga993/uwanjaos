@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 
 import { BrandLockup } from "../components/AuthBrand";
+import ThemeToggle from "../components/ThemeToggle";
 
 import "../auth.css";
 
@@ -10,6 +11,7 @@ import "../auth.css";
 export default function AuthLayout() {
   return (
     <div className="auth-container">
+      <ThemeToggle className="floating" />
       <div className="auth-box single">
         <div className="auth-single-top">
           <BrandLockup light />

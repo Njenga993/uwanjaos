@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 
 import Icon from "../components/Icons";
 import Logo from "../components/Logo";
+import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../auth/useAuth";
 import { useOfficialWorkspace } from "../auth/useOfficialWorkspace";
 import { workspacesFor } from "../auth/workspaces";
@@ -73,6 +74,7 @@ export default function PortalLayout() {
           <Link to="/" className="side-link">
             <Icon name="globe" /> Public site
           </Link>
+          <ThemeToggle className="in-side side-link" label />
           <div className="side-user">
             <span className="avatar">{(user?.email ?? "?").charAt(0)}</span>
             <span title={user?.email}>{user?.email}</span>
@@ -88,6 +90,8 @@ export default function PortalLayout() {
           <Link to="/portal" aria-label="UwanjaOS portal home">
             <Logo tone="dark" size={30} />
           </Link>
+          <div className="topbar-actions">
+            <ThemeToggle />
           <button
             type="button"
             className="icon-btn"
@@ -97,6 +101,7 @@ export default function PortalLayout() {
           >
             <Icon name={open ? "close" : "menu"} />
           </button>
+          </div>
         </div>
         <main className="app-content">
           <Outlet />
