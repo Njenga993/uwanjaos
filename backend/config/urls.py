@@ -60,7 +60,7 @@ from matches.public_views import (TopScorersView, PlayerProfileView, PublicTeamV
             PublicCompetitionsView, PublicCompetitionView)
 from matches.views import FixtureListView, StandingsView
 from organisations.views import OrganisationDetailView
-from payments.views import EntryPaymentView, MpesaCallbackView, SimulatePaymentView
+from payments.views import CheckPaymentView, EntryPaymentView, MpesaCallbackView, SimulatePaymentView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -117,6 +117,7 @@ urlpatterns = [
     path("api/manage/events/<int:pk>/", EventDetailView.as_view()),
     path("api/manage/fixtures/<int:pk>/walkover/", WalkoverView.as_view()),
     path("api/clubs/<int:pk>/entries/<int:team_id>/payment/", EntryPaymentView.as_view()),
+    path("api/clubs/<int:pk>/entries/<int:team_id>/payment/check/", CheckPaymentView.as_view()),
     path(
         "api/clubs/<int:pk>/entries/<int:team_id>/payment/<int:payment_id>/simulate/",
         SimulatePaymentView.as_view(),

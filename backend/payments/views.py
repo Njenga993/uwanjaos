@@ -97,6 +97,34 @@ class EntryPaymentView(APIView):
         return Response(team_payment_body(team), status=status.HTTP_201_CREATED)
 
 
+class CheckPaymentView(APIView):
+    """Ask Safaricom how the latest payment prompt ended.
+
+    Safaricom reports a payment once, to the callback. If the server was asleep or
+    restarting at that moment the report is lost, and this settles the payment."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk, team_id):
+        club, _ = load_club(Authority(request.user), pk, ENTRY_APPLY)
+        team = get_object_or_404(Team.objects.select_related("competition"), pk=team_id, club=club)
+        pending = team.payments.filter(status=Payment.Status.PENDING).first()
+        if pending is None or config.is_simulated():
+            return Response(team_payment_body(team))
+        if config.missing_settings():
+            return error("M-Pesa is not set up on this server yet.", status.HTTP_503_SERVICE_UNAVAILABLE)
+        try:
+            result = daraja.stk_query(pending.checkout_request_id)
+        except daraja.DarajaError as exc:
+            return error(str(exc), status.HTTP_502_BAD_GATEWAY)
+        if result is not None:
+            apply_result(
+                pending.checkout_request_id, result["success"],
+                description=result["description"], cancelled=result["code"] == 1032,
+            )
+        return Response(team_payment_body(team))
+
+
 class SimulatePaymentView(APIView):
     """Demo only (MPESA_MODE=simulate): pretend the phone approved or declined."""
 

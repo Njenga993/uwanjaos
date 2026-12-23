@@ -234,3 +234,107 @@ class WithdrawTests(PaymentCase):
         payment = self.start()
         Payment.objects.filter(pk=payment.pk).update(created_at=timezone.now() - timedelta(minutes=30))
         self.assertEqual(self.withdraw().status_code, 204)
+
+
+class CheckStatusTests(PaymentCase):
+    def check_url(self, team=None):
+        return self.pay_url(team) + "check/"
+
+    def check(self, user=None, team=None):
+        return self.call("post", self.check_url(team), user or self.manager, {})
+
+    def test_a_missed_callback_is_settled_by_asking_safaricom(self):
+        payment = self.start()
+        done = {"success": True, "code": 0, "description": "The service request is processed successfully."}
+        with mock.patch("payments.daraja.stk_query", return_value=done) as query:
+            response = self.check()
+        query.assert_called_once_with("ws_CO_1")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["payment_status"], "paid")
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.PAID)
+
+    def test_a_declined_prompt_is_recorded_as_cancelled(self):
+        payment = self.start()
+        gone = {"success": False, "code": 1032, "description": "Request cancelled by user"}
+        with mock.patch("payments.daraja.stk_query", return_value=gone):
+            self.check()
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.CANCELLED)
+
+    def test_still_waiting_for_the_pin_stays_pending(self):
+        payment = self.start()
+        with mock.patch("payments.daraja.stk_query", return_value=None):
+            response = self.check()
+        self.assertEqual(response.json()["payment_status"], "pending")
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.PENDING)
+
+    def test_nothing_to_check_makes_no_call_to_safaricom(self):
+        with mock.patch("payments.daraja.stk_query") as query:
+            response = self.check()
+        self.assertEqual(response.status_code, 200)
+        query.assert_not_called()
+
+    def test_safaricom_trouble_is_a_502_and_the_payment_waits(self):
+        payment = self.start()
+        with mock.patch("payments.daraja.stk_query", side_effect=daraja.DarajaError("Safaricom is not answering")):
+            response = self.check()
+        self.assertEqual(response.status_code, 502)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.PENDING)
+
+    def test_only_people_who_can_apply_for_the_club_may_check(self):
+        self.start()
+        coach = self.grant("coach2@x.test", Role.COACH, club=self.team.club)
+        other = self.fixtures[1].home_team
+        with mock.patch("payments.daraja.stk_query") as query:
+            self.assertEqual(self.check(user=coach).status_code, 403)
+            self.assertEqual(self.check(team=other).status_code, 404)
+        query.assert_not_called()
+
+    def test_missing_settings_gives_503(self):
+        self.start()
+        with mock.patch.dict(os.environ, {"MPESA_PASSKEY": ""}):
+            with mock.patch("payments.config._load_env_file", return_value={}):
+                self.assertEqual(self.check().status_code, 503)
+
+
+class DarajaClientTests(PaymentCase):
+    def test_the_query_understands_safaricoms_answers(self):
+        with mock.patch("payments.daraja.access_token", return_value="t"):
+            with mock.patch("payments.daraja._request", return_value={"ResultCode": "0", "ResultDesc": "ok"}):
+                self.assertEqual(daraja.stk_query("c1"), {"success": True, "code": 0, "description": "ok"})
+            with mock.patch("payments.daraja._request", return_value={"ResultCode": "1032", "ResultDesc": "cancelled"}):
+                self.assertEqual(daraja.stk_query("c1")["code"], 1032)
+            busy = daraja.DarajaError("Safaricom refused the request (500). The transaction is being processed")
+            with mock.patch("payments.daraja._request", side_effect=busy):
+                self.assertIsNone(daraja.stk_query("c1"))
+            other = daraja.DarajaError("Safaricom refused the request (400). Bad request")
+            with mock.patch("payments.daraja._request", side_effect=other):
+                with self.assertRaises(daraja.DarajaError):
+                    daraja.stk_query("c1")
+
+    def test_calls_to_safaricom_give_up_before_the_web_server_does(self):
+        self.assertLessEqual(daraja.REQUEST_TIMEOUT * 2, 25)
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b"{}"
+        with mock.patch("urllib.request.urlopen", return_value=response) as opened:
+            daraja._request("https://example.test/x")
+        self.assertEqual(opened.call_args.kwargs["timeout"], daraja.REQUEST_TIMEOUT)
+
+    def test_a_slow_safaricom_gives_a_clear_message(self):
+        with mock.patch("urllib.request.urlopen", side_effect=TimeoutError()):
+            with self.assertRaises(daraja.DarajaError) as caught:
+                daraja._request("https://example.test/x")
+        self.assertIn("not answering", str(caught.exception))
+
+    def test_the_token_is_reused_for_most_of_an_hour(self):
+        daraja._token.update(key=None, value=None, expires=0.0)
+        with mock.patch("payments.daraja._fetch_token", side_effect=["one", "two"]) as fetch:
+            self.assertEqual(daraja.access_token(), "one")
+            self.assertEqual(daraja.access_token(), "one")
+            self.assertEqual(fetch.call_count, 1)
+            with mock.patch.dict(os.environ, {"MPESA_CONSUMER_KEY": "other-key"}):
+                self.assertEqual(daraja.access_token(), "two")  # new credentials, new token
+        daraja._token.update(key=None, value=None, expires=0.0)
