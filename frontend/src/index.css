@@ -734,3 +734,13 @@ a.pitch-spot:hover .pitch-name { text-decoration: underline; }
 .lineup-played summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
 @media (max-width: 760px) { .lineup-grid { grid-template-columns: 1fr; } .lineup-tools { margin-left: 0; } }
 @media print { .lineup-editor, .lineup-tabs { display: none !important; } .pitch { max-width: 360px; } }
+
+/* ---------- Legal pages ---------- */
+.legal { max-width: 720px; margin: 0 auto; line-height: 1.65; }
+.legal h1 { margin: 4px 0 4px; }
+.legal h2 { margin: 28px 0 6px; font-size: 1.15rem; }
+.legal ul { padding-left: 1.2rem; display: grid; gap: 6px; }
+.legal a { color: var(--link); text-decoration: underline; }
+.foot-legal { display: inline-flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.foot-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+@media print { .foot-legal a { display: none; } }

@@ -166,7 +166,11 @@ export default function PublicLayout() {
         </div>
         <div className="container foot-base">
           <span>&copy; {new Date().getFullYear()} UwanjaOS. Made in Kenya.</span>
-          <span>Aligned with FKF competition rules.</span>
+          <span className="foot-legal">
+            <Link to="/terms">Terms</Link>
+            <Link to="/privacy">Privacy</Link>
+            <span>Aligned with FKF competition rules.</span>
+          </span>
         </div>
         <div className="foot-wordmark" aria-hidden="true">UwanjaOS</div>
       </footer>

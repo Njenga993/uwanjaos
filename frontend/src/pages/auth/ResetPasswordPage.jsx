@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { peekResetKey, resetPassword } from "../../api/auth";
 import { ErrorList } from "../../components/Alerts";
+import { StatusIcon } from "../../components/AuthBrand";
 import Field from "../../components/Field";
 
 export default function ResetPasswordPage() {
@@ -53,36 +54,51 @@ export default function ResetPasswordPage() {
     setBusy(false);
   }
 
-  if (phase === "checking") return <p className="muted">Checking your link...</p>;
+  if (phase === "checking") {
+    return (
+      <div className="auth-centered">
+        <p className="auth-loading" role="status">Checking your link...</p>
+      </div>
+    );
+  }
 
   if (phase === "invalid") {
     return (
-      <>
-        <h1>This link is no longer valid</h1>
-        <p>It may have expired or already been used.</p>
-        <Link className="btn" to="/account/password/reset">
+      <div className="auth-centered">
+        <StatusIcon name="warning" tone="warning" />
+        <div className="auth-header">
+          <h1>This link is no longer valid</h1>
+          <p>It may have expired or already been used.</p>
+        </div>
+        <Link className="btn-primary auth-btn-link" to="/account/password/reset">
           Request a new link
         </Link>
-      </>
+      </div>
     );
   }
 
   if (phase === "done") {
     return (
-      <>
-        <h1>Password changed</h1>
-        <p>You can now log in with your new password.</p>
-        <Link className="btn" to="/account/login">
+      <div className="auth-centered">
+        <StatusIcon name="success" tone="success" />
+        <div className="auth-header">
+          <h1>Password changed</h1>
+          <p>You can now log in with your new password.</p>
+        </div>
+        <Link className="btn-primary auth-btn-link" to="/account/login">
           Log in
         </Link>
-      </>
+      </div>
     );
   }
 
   return (
     <>
-      <h1>Choose a new password</h1>
-      <form onSubmit={onSubmit} noValidate>
+      <div className="auth-header">
+        <h1>Choose a new password</h1>
+        <p>Pick something you do not use anywhere else.</p>
+      </div>
+      <form onSubmit={onSubmit} noValidate className="auth-form">
         <ErrorList messages={errors.form} />
         <Field
           id="password"
@@ -105,11 +121,7 @@ export default function ResetPasswordPage() {
           error={mismatch ? "Passwords do not match." : undefined}
           required
         />
-        <button
-          className="btn"
-          type="submit"
-          disabled={busy || !password || password !== confirm}
-        >
+        <button className="btn-primary" type="submit" disabled={busy || !password || password !== confirm}>
           {busy ? "Saving..." : "Change password"}
         </button>
       </form>

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
 import { ErrorList } from "./Alerts";
+import { BrandLockup } from "./AuthBrand";
 import Field from "./Field";
 
 import "../auth.css";
@@ -11,27 +12,6 @@ import "../auth.css";
 // the other when you switch, as the forms cross-fade. Both routes
 // (/account/login and /account/signup) render this same component, so the
 // browser address bar and the Back button still work.
-
-function Wordmark({ light = false }) {
-  return (
-    <span className={`wordmark ${light ? "light" : ""}`}>
-      <span className="wordmark-a">Uwanja</span>
-      <span className="wordmark-b">OS</span>
-    </span>
-  );
-}
-
-function BrandLockup({ light = false }) {
-  const [broken, setBroken] = useState(false);
-  return (
-    <Link to="/" className="auth-brand-lockup" aria-label="UwanjaOS home">
-      {!broken && (
-        <img src="/uwanjaos_icon.png" alt="" className="auth-icon" onError={() => setBroken(true)} />
-      )}
-      <Wordmark light={light} />
-    </Link>
-  );
-}
 
 export default function AuthCard() {
   const { status, login, signup } = useAuth();
@@ -51,6 +31,7 @@ export default function AuthCard() {
   const [sEmail, setSEmail] = useState("");
   const [sPassword, setSPassword] = useState("");
   const [sConfirm, setSConfirm] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [sErrors, setSErrors] = useState({ fields: {}, form: [] });
   const [sBusy, setSBusy] = useState(false);
 
@@ -210,10 +191,24 @@ export default function AuthCard() {
               error={mismatch ? "Passwords do not match." : undefined}
               required
             />
+            <label className="auth-consent">
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+              <span>
+                I agree to the{" "}
+                <Link to="/terms" target="_blank" rel="noopener">
+                  Terms of use
+                </Link>{" "}
+                and have read the{" "}
+                <Link to="/privacy" target="_blank" rel="noopener">
+                  Privacy notice
+                </Link>
+                .
+              </span>
+            </label>
             <button
               className="btn-primary"
               type="submit"
-              disabled={sBusy || !sEmail || !sPassword || sPassword !== sConfirm}
+              disabled={sBusy || !sEmail || !sPassword || sPassword !== sConfirm || !agreed}
             >
               {sBusy ? "Creating account..." : "Create account"}
             </button>

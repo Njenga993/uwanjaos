@@ -1,16 +1,23 @@
-import { Link, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 
-import Logo from "../components/Logo";
+import { BrandLockup } from "../components/AuthBrand";
 
+import "../auth.css";
+
+// Wraps the account pages that are not the log in / sign up card: check your
+// email, confirm email, forgot password, choose a new password. Same colours,
+// fields and buttons as the log in card, in a single centred card.
 export default function AuthLayout() {
   return (
-    <div className="auth-shell">
-      <Link to="/" className="logo" aria-label="UwanjaOS home" style={{ marginBottom: 22 }}>
-        <Logo tone="dark" size={38} />
-      </Link>
-      <main className="auth-card">
-        <Outlet />
-      </main>
+    <div className="auth-container">
+      <div className="auth-box single">
+        <div className="auth-single-top">
+          <BrandLockup light />
+        </div>
+        <main className="auth-single-body">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

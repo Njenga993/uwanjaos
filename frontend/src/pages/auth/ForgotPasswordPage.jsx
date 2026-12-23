@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { requestPasswordReset } from "../../api/auth";
 import { ErrorList } from "../../components/Alerts";
+import { StatusIcon } from "../../components/AuthBrand";
 import Field from "../../components/Field";
 
 export default function ForgotPasswordPage() {
@@ -29,30 +30,39 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <>
-        <h1>Check your email</h1>
-        <p>
-          If an account exists for <strong>{email}</strong>, we sent a link to
-          reset the password.
+      <div className="auth-centered">
+        <StatusIcon name="mail" />
+        <div className="auth-header">
+          <h1>Check your email</h1>
+          <p>
+            If an account exists for <strong>{email.trim()}</strong>, we sent a link to reset the
+            password.
+          </p>
+        </div>
+        <p className="auth-fineprint">
+          Cannot see it? Check your spam folder. The link works for a limited time.
         </p>
         {import.meta.env.DEV && (
-          <p className="hint">
-            Development: the email is printed in the Django terminal.
+          <p className="auth-fineprint">
+            Development: the email is printed in the Django terminal unless SMTP is set up in
+            backend/.env.
           </p>
         )}
-        <p className="auth-links">
+        <div className="auth-links">
           <Link to="/account/login">Back to log in</Link>
-        </p>
-      </>
+        </div>
+      </div>
     );
   }
 
   return (
     <>
-      <h1>Reset your password</h1>
-      <p className="muted">Enter your email and we will send you a reset link.</p>
+      <div className="auth-header">
+        <h1>Reset your password</h1>
+        <p>Enter your email and we will send you a link to choose a new one.</p>
+      </div>
 
-      <form onSubmit={onSubmit} noValidate>
+      <form onSubmit={onSubmit} noValidate className="auth-form">
         <ErrorList messages={errors} />
         <Field
           id="email"
@@ -63,14 +73,14 @@ export default function ForgotPasswordPage() {
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <button className="btn" type="submit" disabled={busy || !email}>
+        <button className="btn-primary" type="submit" disabled={busy || !email}>
           {busy ? "Sending..." : "Send reset link"}
         </button>
       </form>
 
-      <p className="auth-links">
+      <div className="auth-links">
         <Link to="/account/login">Back to log in</Link>
-      </p>
+      </div>
     </>
   );
 }

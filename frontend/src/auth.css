@@ -243,3 +243,97 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-slider, .auth-hero, .auth-form-panel { transition-duration: 0.01s; }
 }
+
+.auth-consent { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; margin: 0.25rem 0 0.75rem; }
+.auth-consent input { margin-top: 0.2rem; accent-color: var(--brand-orange); flex: none; }
+.auth-container .auth-consent a { color: var(--brand-orange); font-weight: 600; }
+
+/* =========================================
+   The other account pages: check your email, confirm email,
+   forgot / reset password. One centred card, same look as log in.
+   ========================================= */
+
+.auth-box.single {
+  height: auto;
+  min-height: 0;
+  width: min(480px, 100%);
+}
+.auth-single-top {
+  display: flex;
+  align-items: center;
+  padding: 22px clamp(24px, 6vw, 40px);
+  background-image:
+    linear-gradient(160deg, rgba(15, 81, 50, 0.95) 0%, rgba(15, 81, 50, 0.7) 60%, rgba(8, 40, 26, 0.95) 100%),
+    url("/auth-promo.jpg");
+  background-size: cover;
+  background-position: center;
+}
+.auth-single-top .auth-icon { width: 38px; height: 38px; border-radius: 10px; }
+.auth-single-top .wordmark { font-size: 1.35rem; }
+.auth-single-body { padding: clamp(24px, 6vw, 40px); }
+
+.auth-centered { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem; }
+.auth-centered .auth-header { margin: 0; }
+.auth-centered .auth-links { margin-top: 0.5rem; }
+.auth-centered .btn-primary, .auth-centered .btn-outline { margin-top: 0.25rem; }
+
+.auth-status {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: var(--brand-green);
+  background: rgba(15, 81, 50, 0.1);
+}
+.auth-status.success { color: #fff; background: var(--brand-green); }
+.auth-status.warning { color: var(--brand-orange); background: rgba(232, 124, 73, 0.14); }
+
+.auth-fineprint { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--text-muted); }
+.auth-loading { margin: 1.5rem 0; color: var(--text-muted); }
+
+.btn-outline {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: var(--brand-green);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.btn-outline:hover:not(:disabled) { background: rgba(15, 81, 50, 0.06); border-color: var(--brand-green); }
+.btn-outline:focus-visible { outline: 3px solid var(--brand-orange); outline-offset: 2px; }
+.btn-outline:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.auth-container a.auth-btn-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  color: #fff;
+  text-decoration: none;
+}
+
+.auth-box .notice.success {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 1rem;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radius-md);
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.875rem;
+}
+.auth-box .notice.success p { margin: 0; }
+.auth-centered .notice.error { width: 100%; box-sizing: border-box; }
+
+@media (max-width: 899px) {
+  /* The card fills the phone; the green band stays on top. */
+  .auth-container:has(.auth-box.single) { place-items: start center; padding: 0; }
+  .auth-box.single { min-height: 100vh; }
+}

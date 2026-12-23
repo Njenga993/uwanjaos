@@ -1,0 +1,6 @@
+{% load i18n %}{% autoescape off %}{% blocktrans %}Hello from UwanjaOS!{% endblocktrans %}
+
+{% block content %}{% endblock content %}
+
+{% blocktrans %}Thank you for using UwanjaOS!{% endblocktrans %}
+{% endautoescape %}

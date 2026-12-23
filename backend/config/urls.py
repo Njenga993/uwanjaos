@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+
+from .spa import spa_index
 
 from accounts.views import MeView
 from clubs.player_views import (
@@ -132,3 +134,9 @@ urlpatterns = [
     path("api/officials/me/", MyOfficiatingView.as_view()),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# On a server the built React site is served from the same address as the API.
+# Any other address (/competitions/7/results, /portal/...) gets index.html and the
+# React router takes over. The paths below belong to Django and must keep 404ing.
+if settings.FRONTEND_DIST.is_dir():
+    urlpatterns += [re_path(r"^(?!api/|_allauth/|admin/|static/|media/).*$", spa_index)]

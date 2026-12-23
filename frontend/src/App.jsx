@@ -13,6 +13,8 @@ import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
 import NotFound from "./pages/NotFound";
 import HomePage from "./pages/public/HomePage";
 import ContactPage from "./pages/public/ContactPage";
+import PrivacyPage from "./pages/public/PrivacyPage";
+import TermsPage from "./pages/public/TermsPage";
 import NewsPage from "./pages/public/NewsPage";
 import PlayersPage from "./pages/public/PlayersPage";
 import NewsPostPage from "./pages/public/NewsPostPage";
@@ -59,16 +61,22 @@ export default function App() {
         <Route path="news" element={<NewsPage />} />
         <Route path="news/:slug" element={<NewsPostPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
+        <Route path="terms" element={<TermsPage />} />
       </Route>
 
       {/* Account pages. These paths match the links in allauth's emails. */}
-      <Route path="account" element={<AuthLayout />}>
+      <Route path="account">
+        {/* Log in and sign up are one animated card that draws its own page. */}
         <Route path="login" element={<LoginPage />} />
         <Route path="signup" element={<SignupPage />} />
-        <Route path="check-email" element={<CheckEmailPage />} />
-        <Route path="verify-email/:key" element={<VerifyEmailPage />} />
-        <Route path="password/reset" element={<ForgotPasswordPage />} />
-        <Route path="password/reset/key/:key" element={<ResetPasswordPage />} />
+        {/* Everything else shares one simple card (see layouts/AuthLayout.jsx). */}
+        <Route element={<AuthLayout />}>
+          <Route path="check-email" element={<CheckEmailPage />} />
+          <Route path="verify-email/:key" element={<VerifyEmailPage />} />
+          <Route path="password/reset" element={<ForgotPasswordPage />} />
+          <Route path="password/reset/key/:key" element={<ResetPasswordPage />} />
+        </Route>
       </Route>
 
       {/* Portal: logged in, one area per kind of workspace */}

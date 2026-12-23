@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .env
 .env.*
+!.env.example
 node_modules/
 dist/
 *.sqlite3
@@ -11,3 +12,7 @@ dist/
 # uploaded player photos are named after ID numbers: never publish them
 backend/media/
 media/
+
+# built on the server, never committed
+backend/staticfiles/
+backend/frontend_dist/

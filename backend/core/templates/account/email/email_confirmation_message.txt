@@ -1,0 +1,11 @@
+{% extends "account/email/base_message.txt" %}
+{% load account %}
+{% load i18n %}
+
+{% block content %}{% autoescape off %}{% user_display user as user_display %}{% blocktranslate %}You're receiving this email because {{ user_display }} used this email address to create an account on UwanjaOS.{% endblocktranslate %}
+
+{% if code %}{% blocktranslate %}Your email verification code is listed below. Please enter it in your open browser window.{% endblocktranslate %}
+
+{{ code }}{% else %}{% blocktranslate %}To confirm this is correct, go to {{ activate_url }}{% endblocktranslate %}{% endif %}
+
+{% blocktranslate %}If this was not you, you can ignore this email and no account will be activated.{% endblocktranslate %}{% endautoescape %}{% endblock content %}
