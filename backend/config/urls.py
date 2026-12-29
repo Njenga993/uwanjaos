@@ -28,9 +28,11 @@ from clubs.crest_views import ClubCrestView
 from matches.preview_views import MatchPreviewView
 from matches.archive_views import CompetitionArchiveView
 from matches.directory_views import PlayersDirectoryView
+from matches.home_views import HomeView
 from content.views import ContactView, NewsDetailView, NewsListView
 from clubs.squad_views import SquadView
 from matches.lineup_views import FixtureLineupsView, FormationsView, TeamLineupsView, TeamLineupView
+from core.backup import backup_download
 from core.views import csrf, health
 from federation.organiser_views import (
     CompetitionManageView,
@@ -63,6 +65,7 @@ from organisations.views import OrganisationDetailView
 from payments.views import CheckPaymentView, EntryPaymentView, MpesaCallbackView, SimulatePaymentView
 
 urlpatterns = [
+    path("admin/backup/", backup_download, name="backup_download"),
     path("admin/", admin.site.urls),
     path("api/health/", health),
     path("api/csrf/", csrf),
@@ -123,6 +126,7 @@ urlpatterns = [
         SimulatePaymentView.as_view(),
     ),
     path("api/mpesa/callback/<str:token>/", MpesaCallbackView.as_view()),
+    path("api/home/", HomeView.as_view()),
     path("api/competitions/public/", PublicCompetitionsView.as_view()),
     path("api/competitions/<int:pk>/", PublicCompetitionView.as_view()),
 

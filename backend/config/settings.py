@@ -183,6 +183,8 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'  # where collectstatic gathers the admin'
 FRONTEND_DIST = BASE_DIR / 'frontend_dist'
 if FRONTEND_DIST.is_dir():
     WHITENOISE_ROOT = FRONTEND_DIST
+# The app manifest (lets the site be added to a phone's home screen).
+WHITENOISE_MIMETYPES = {'.webmanifest': 'application/manifest+json'}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

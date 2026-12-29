@@ -21,6 +21,7 @@ import PlayersPage from "./pages/public/PlayersPage";
 import NewsPostPage from "./pages/public/NewsPostPage";
 import CompetitionManagePage from "./pages/portal/CompetitionManagePage";
 import OfficialHome from "./pages/portal/OfficialHome";
+import MatchDayPage from "./pages/portal/MatchDayPage";
 import OfficialsPage from "./pages/portal/OfficialsPage";
 import OrganiserHome from "./pages/portal/OrganiserHome";
 import PortalHome from "./pages/portal/PortalHome";
@@ -91,6 +92,8 @@ export default function App() {
               <Route index element={<TeamHome />} />
             </Route>
             <Route path="officiating" element={<OfficialHome />} />
+            {/* Match-day mode: the live scoring screen. The server decides who may record. */}
+            <Route path="match/:fixtureId" element={<MatchDayPage />} />
             <Route
               path="org/:orgSlug"
               element={<RequireWorkspace kind="organiser" />}

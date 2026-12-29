@@ -87,6 +87,7 @@ def events_body(fixture, actions):
             {
                 "id": e.id,
                 "kind": e.kind,
+                "client_id": e.client_id,
                 "kind_label": e.get_kind_display(),
                 "minute": e.minute,
                 "side": side_of(fixture, e.member),
@@ -119,6 +120,13 @@ class FixtureEventsView(APIView):
         fixture = load_fixture(pk)
         actions = require_recorder(request.user, fixture)
 
+        client_id = request.data.get("client_id") or ""
+        if not isinstance(client_id, str) or len(client_id) > 40:
+            return error("The event id is not valid.")
+        if client_id and fixture.events.filter(client_id=client_id).exists():
+            # Already recorded: this is a retry. Answer as if it just worked.
+            return Response(events_body(fixture, actions), status=status.HTTP_200_OK)
+
         kind = request.data.get("kind")
         minute = request.data.get("minute")
         if isinstance(minute, str) and minute.strip().isdigit():
@@ -142,7 +150,7 @@ class FixtureEventsView(APIView):
 
         MatchEvent.objects.create(
             fixture=fixture, kind=kind, minute=minute, member=member, related=related,
-            created_by=request.user,
+            created_by=request.user, client_id=client_id,
         )
         return Response(events_body(fixture, actions), status=status.HTTP_201_CREATED)
 

@@ -50,4 +50,13 @@
 {% endif %}
 {% endblock %}
 
+{% block userlinks %}
+{% if user.is_active and user.is_superuser %}
+<form method="post" action="{% url 'backup_download' %}" class="uw-backup">
+  {% csrf_token %}<button type="submit" title="Download all the data as one file">Download backup</button>
+</form> /
+{% endif %}
+{{ block.super }}
+{% endblock %}
+
 {% block nav-global %}{% endblock %}

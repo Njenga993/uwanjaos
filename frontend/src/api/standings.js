@@ -38,6 +38,12 @@ export async function fetchPublicTeam(teamId) {
   return data;
 }
 
+// Everything the home page shows, in one request.
+export async function fetchHome() {
+  const { data } = await api.get("/api/home/");
+  return data;
+}
+
 export async function fetchPublicCompetitions() {
   const { data } = await api.get("/api/competitions/public/");
   return data;

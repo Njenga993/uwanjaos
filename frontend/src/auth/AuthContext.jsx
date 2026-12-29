@@ -4,6 +4,32 @@ import * as authApi from "../api/auth";
 
 export const AuthContext = createContext(null);
 
+// The last signed-in user is kept so the match-day screen can open with no
+// signal. This only decides what the page shows; the server still checks every
+// request, and logging out (or the server saying "not signed in") clears it.
+const USER_KEY = "uwanjaos-last-user";
+function rememberUser(user) {
+  try {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } catch {
+    // ignore
+  }
+}
+function recallUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY));
+  } catch {
+    return null;
+  }
+}
+function forgetUser() {
+  try {
+    localStorage.removeItem(USER_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function AuthProvider({ children }) {
   // status: "loading" | "authenticated" | "anonymous" | "error"
   const [state, setState] = useState({ status: "loading", user: null });
@@ -14,17 +40,28 @@ export function AuthProvider({ children }) {
       const session = await authApi.getSession();
       if (session.status === 200) {
         const user = await authApi.getMe();
+        rememberUser(user);
         setState({ status: "authenticated", user });
       } else {
+        forgetUser();
         setState({ status: "anonymous", user: null });
       }
     } catch {
-      setState({ status: "error", user: null });
+      // No signal, or the host is waking up: carry on as the last signed-in user.
+      const remembered = recallUser();
+      if (remembered) setState({ status: "authenticated", user: remembered, offline: true });
+      else setState({ status: "error", user: null });
     }
   }, []);
 
   useEffect(() => {
     refresh();
+  }, [refresh]);
+
+  // Back online: check the session is still valid.
+  useEffect(() => {
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
   }, [refresh]);
 
   const login = useCallback(
@@ -72,6 +109,7 @@ export function AuthProvider({ children }) {
     } catch {
       // even if the request failed, drop the local session state
     }
+    forgetUser();
     setState({ status: "anonymous", user: null });
   }, []);
 

@@ -152,6 +152,9 @@ body { background: var(--body-bg); }
 }
 #user-tools { font-size: 0.82rem; letter-spacing: 0.02em; }
 #user-tools a { border-bottom: 0; opacity: 0.9; }
+#user-tools .uw-backup { display: inline; margin: 0; }
+#user-tools .uw-backup button { all: unset; cursor: pointer; text-transform: inherit; opacity: 0.9; text-decoration: underline; text-underline-offset: 3px; }
+#user-tools .uw-backup button:hover, #user-tools .uw-backup button:focus-visible { opacity: 1; color: var(--accent); }
 #user-tools a:hover, #user-tools a:focus { opacity: 1; color: var(--accent); }
 
 div.breadcrumbs { padding: 12px 28px; }

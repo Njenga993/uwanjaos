@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import { saveResult } from "../../api/organiser";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
@@ -183,6 +184,11 @@ function FixtureRow({ fixture, canEnter, frozen, onSaved }) {
               </button>
             )}
           </span>
+        )}
+        {canEnter && (
+          <Link className="btn small" to={`/portal/match/${fixture.id}`}>
+            Match day
+          </Link>
         )}
         {canEnter && (
           <button className="btn small secondary" onClick={() => setShowEvents(true)}>

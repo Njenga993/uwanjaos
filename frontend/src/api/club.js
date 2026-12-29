@@ -40,6 +40,9 @@ export const payEntry = (clubId, teamId, phone) =>
 // Demo only (server in simulate mode): pretend the phone approved or declined.
 export const simulatePayment = (clubId, teamId, paymentId, success) =>
   api.post(`/api/clubs/${clubId}/entries/${teamId}/payment/${paymentId}/simulate/`, { success }, loose);
+// Ask Safaricom how the latest prompt ended (when its report never reached us).
+export const checkEntryPayment = (clubId, teamId) =>
+  api.post(`/api/clubs/${clubId}/entries/${teamId}/payment/check/`, {}, loose);
 
 // Club crest (optional badge). `file` is a File from an <input type="file">.
 export const uploadCrest = (clubId, file) => {

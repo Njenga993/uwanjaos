@@ -9,6 +9,11 @@ node_modules/
 dist/
 *.sqlite3
 
+# data backups hold ID numbers, phones and password hashes: never commit them
+*.json.gz
+uwanjaos-backups/
+backups/
+
 # uploaded player photos are named after ID numbers: never publish them
 backend/media/
 media/

@@ -13,6 +13,8 @@ export default function PublicLayout() {
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
 
+  const isHome = pathname === "/";
+
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -131,7 +133,7 @@ export default function PublicLayout() {
         <span>Printed {new Date().toLocaleDateString("en-KE", { dateStyle: "long" })}</span>
       </div>
 
-      <main className="container page">
+      <main className={isHome ? "page-bleed" : "container page"}>
         <Outlet />
       </main>
 

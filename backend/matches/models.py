@@ -73,10 +73,18 @@ class MatchEvent(models.Model):
         "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    # Match-day mode: an id made on the recorder's phone. Sending the same event
+    # twice (a retry after a weak signal) therefore never records it twice.
+    client_id = models.CharField(max_length=40, blank=True, default="")
 
     class Meta:
         ordering = ["minute", "id"]
         constraints = [
+            models.UniqueConstraint(
+                fields=["fixture", "client_id"],
+                condition=~Q(client_id=""),
+                name="uniq_event_client_id_per_fixture",
+            ),
             models.CheckConstraint(
                 condition=Q(minute__gte=1, minute__lte=130), name="event_minute_between_1_and_130"
             ),
