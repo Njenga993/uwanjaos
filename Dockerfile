@@ -30,5 +30,6 @@ USER app
 
 EXPOSE 8000
 # Update the database, create the first administrator if ADMIN_EMAIL and
-# ADMIN_PASSWORD are set (see DEPLOY.md), then serve. Railway sets $PORT.
-CMD ["sh", "-c", "python manage.py migrate --noinput && { [ -z \"$ADMIN_EMAIL\" ] || python manage.py create_admin --email \"$ADMIN_EMAIL\" || true; } && exec gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-3} --access-logfile -"]
+# ADMIN_PASSWORD are set (see DEPLOY.md), start the nightly-backup scheduler when
+# RUN_SCHEDULER=True (hosts with no cron), then serve. $PORT overrides 8000.
+CMD ["sh", "-c", "python manage.py migrate --noinput && { [ -z \"$ADMIN_EMAIL\" ] || python manage.py create_admin --email \"$ADMIN_EMAIL\" || true; } && { [ \"$RUN_SCHEDULER\" != True ] || python manage.py run_scheduler & } && exec gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-3} --access-logfile -"]

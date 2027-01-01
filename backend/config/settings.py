@@ -33,7 +33,8 @@ if not DEBUG and SECRET_KEY == DEV_SECRET_KEY:
         'Set a long random SECRET_KEY in the environment when DEBUG is False.'
     )
 
-# Railway tells the app its public address in RAILWAY_PUBLIC_DOMAIN.
+# The host may tell the app its public address in RAILWAY_PUBLIC_DOMAIN (Railway).
+# Anywhere else, set ALLOWED_HOSTS, FRONTEND_URL and CSRF_TRUSTED_ORIGINS yourself.
 PUBLIC_DOMAIN = os.getenv('RAILWAY_PUBLIC_DOMAIN', '')
 
 # localhost for development, plus ngrok so Safaricom can reach the M-Pesa callback.
@@ -205,9 +206,17 @@ CORS_ALLOWED_ORIGINS = [
 # (they are always readable in the Django admin).
 CONTACT_EMAIL = os.getenv('CONTACT_EMAIL', '')
 
-# On a server set EMAIL_HOST (and usually EMAIL_PORT, EMAIL_USER, EMAIL_PASSWORD)
-# so verification and password-reset emails are really sent.
-if os.getenv('EMAIL_HOST'):
+# On a server set BREVO_API_KEY to send through Brevo's HTTPS API (works on hosts
+# that block SMTP port 587), or EMAIL_HOST (and usually EMAIL_PORT, EMAIL_USER,
+# EMAIL_PASSWORD) to send over SMTP, so verification and reset emails really go out.
+if os.getenv('BREVO_API_KEY'):
+    MAILERS = {
+        'default': {
+            'BACKEND': 'core.brevo_email.BrevoAPIEmailBackend',
+            'OPTIONS': {'api_key': os.environ['BREVO_API_KEY']},
+        },
+    }
+elif os.getenv('EMAIL_HOST'):
     MAILERS = {
         'default': {
             'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
