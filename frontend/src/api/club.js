@@ -35,8 +35,13 @@ export const saveSquad = (clubId, teamId, players) =>
 // M-Pesa entry fee
 export const getEntryPayment = (clubId, teamId) =>
   api.get(`/api/clubs/${clubId}/entries/${teamId}/payment/`, loose);
-export const payEntry = (clubId, teamId, phone) =>
-  api.post(`/api/clubs/${clubId}/entries/${teamId}/payment/`, { phone }, loose);
+// `amountKes` is optional: it is only used when the competition allows instalments.
+export const payEntry = (clubId, teamId, phone, amountKes) =>
+  api.post(
+    `/api/clubs/${clubId}/entries/${teamId}/payment/`,
+    amountKes === undefined ? { phone } : { phone, amount_kes: amountKes },
+    loose
+  );
 // Demo only (server in simulate mode): pretend the phone approved or declined.
 export const simulatePayment = (clubId, teamId, paymentId, success) =>
   api.post(`/api/clubs/${clubId}/entries/${teamId}/payment/${paymentId}/simulate/`, { success }, loose);

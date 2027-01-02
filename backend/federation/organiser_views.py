@@ -35,7 +35,7 @@ from matches.serializers import FixtureSerializer
 from matches.services import generate_fixtures
 from officials.services import open_abandonment
 from organisations.models import Organisation
-from payments.services import payment_status
+from payments.services import fee_summary, payment_status
 
 from .models import Competition, Season
 
@@ -86,6 +86,10 @@ def competition_summary(competition, actions):
         "entry_fee_cents": competition.entry_fee_cents,
         "currency": competition.currency,
         "entries_open": competition.entries_open,
+        "allow_instalments": competition.allow_instalments,
+        "min_deposit_percent": competition.min_deposit_percent,
+        "balance_due_on": competition.balance_due_on,
+        "lock_lineups_when_overdue": competition.lock_lineups_when_overdue,
         "season": {"id": season.id, "name": season.name} if season else None,
         "league": {"id": league.id, "name": league.name} if league else None,
         "admin_unit": (
@@ -93,6 +97,19 @@ def competition_summary(competition, actions):
         ),
         "can": sorted(actions),
     }
+
+
+def instalment_problem(allow, percent, due_on, fee_cents):
+    """A message if these instalment settings do not make sense together, else None."""
+    if not allow:
+        return None
+    if fee_cents == 0:
+        return "A free competition has nothing to pay in instalments."
+    if not (1 <= percent <= 99):
+        return "The minimum deposit must be between 1 and 99 percent."
+    if due_on is None:
+        return "Choose the date the balance is due."
+    return None
 
 
 # ---- input validation ----------------------------------------------------
@@ -109,6 +126,10 @@ class CompetitionCreateInput(serializers.Serializer):
         min_value=0, max_value=MAX_FEE_CENTS, default=0, validators=[validate_whole_shillings]
     )
     entries_open = serializers.BooleanField(default=False)
+    allow_instalments = serializers.BooleanField(default=False)
+    min_deposit_percent = serializers.IntegerField(min_value=1, max_value=99, default=50)
+    balance_due_on = serializers.DateField(allow_null=True, required=False)
+    lock_lineups_when_overdue = serializers.BooleanField(default=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -126,6 +147,10 @@ class CompetitionUpdateInput(serializers.Serializer):
         min_value=0, max_value=MAX_FEE_CENTS, required=False, validators=[validate_whole_shillings]
     )
     entries_open = serializers.BooleanField(required=False)
+    allow_instalments = serializers.BooleanField(required=False)
+    min_deposit_percent = serializers.IntegerField(min_value=1, max_value=99, required=False)
+    balance_due_on = serializers.DateField(allow_null=True, required=False)
+    lock_lineups_when_overdue = serializers.BooleanField(required=False)
 
 
 class ResultInput(serializers.Serializer):
@@ -197,7 +222,17 @@ class OrganisationCompetitionsView(APIView):
             starts_on=data.get("starts_on"),
             entry_fee_cents=data["entry_fee_cents"],
             entries_open=data["entries_open"],
+            allow_instalments=data["allow_instalments"],
+            min_deposit_percent=data["min_deposit_percent"],
+            balance_due_on=data.get("balance_due_on"),
+            lock_lineups_when_overdue=data["lock_lineups_when_overdue"],
         )
+        problem = instalment_problem(
+            candidate.allow_instalments, candidate.min_deposit_percent,
+            candidate.balance_due_on, candidate.entry_fee_cents,
+        )
+        if problem:
+            return error(problem)
         if not authority.can_over(COMPETITION_MANAGE, candidate):
             raise PermissionDenied("Your role does not allow creating competitions here.")
 
@@ -285,6 +320,7 @@ class CompetitionManageView(APIView):
                 "status": t.status,
                 "status_label": t.get_status_display(),
                 "payment_status": payment_status(t),
+                "fee": fee_summary(t),
             }
             for t in teams
         ]
@@ -344,6 +380,12 @@ class CompetitionManageView(APIView):
 
         for field, value in data.items():
             setattr(competition, field, value)
+        problem = instalment_problem(
+            competition.allow_instalments, competition.min_deposit_percent,
+            competition.balance_due_on, competition.entry_fee_cents,
+        )
+        if problem:
+            return error(problem)
         competition.save(update_fields=list(data) or None)
         return Response(competition_summary(competition, actions))
 

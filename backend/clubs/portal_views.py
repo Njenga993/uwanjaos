@@ -22,7 +22,7 @@ from accounts.models import Membership
 from accounts.permissions import CLUB_MANAGE, ENTRY_APPLY, Authority
 from federation.models import Competition
 
-from payments.services import payment_status
+from payments.services import fee_summary, payment_status
 
 from .kenya import COUNTIES
 
@@ -76,6 +76,9 @@ def competition_card(competition):
         "starts_on": competition.starts_on,
         "entry_fee_cents": competition.entry_fee_cents,
         "currency": competition.currency,
+        "allow_instalments": competition.allow_instalments,
+        "min_deposit_percent": competition.min_deposit_percent,
+        "balance_due_on": competition.balance_due_on,
     }
 
 
@@ -149,8 +152,9 @@ class ClubDetailView(APIView):
                 "id": t.id,
                 "status": t.status,
                 "status_label": t.get_status_display(),
-                "can_withdraw": t.fixture_count == 0 and payment_status(t) != "paid",
+                "can_withdraw": t.fixture_count == 0 and not t.payments.filter(status="paid").exists(),
                 "payment_status": payment_status(t),
+                "fee": fee_summary(t),
                 "competition": {
                     "id": t.competition_id,
                     "name": t.competition.name,

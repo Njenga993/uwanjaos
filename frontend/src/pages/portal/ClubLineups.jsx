@@ -4,7 +4,7 @@ import { deleteTeamLineup, getTeamLineup, listTeamLineups, saveTeamLineup } from
 import { ErrorList } from "../../components/Alerts";
 import Pitch from "../../components/Pitch";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
-import { formatKickoff } from "../../utils/format";
+import { formatDate, formatKickoff } from "../../utils/format";
 
 const GROUPS = [
   ["GK", "Goalkeepers"],
@@ -434,6 +434,12 @@ function MatchList({ club, entry, onOpen, canEdit }) {
   return (
     <>
       <h3>{data.competition.name}</h3>
+      {data.lineups_locked_for_fee && (
+        <p className="notice error" role="alert">
+          Your entry fee balance of KES {data.fee_balance_kes} was due on {formatDate(data.fee_due_on)}, so lineups
+          are locked. Pay the balance from the Entries tab to pick lineups again.
+        </p>
+      )}
       {data.fixtures.length === 0 && (
         <p className="muted">No matches have been scheduled for this team yet. Lineups open once fixtures exist.</p>
       )}

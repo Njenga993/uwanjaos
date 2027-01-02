@@ -7,6 +7,11 @@ export function formatFee(cents, currency = "KES") {
   })}`;
 }
 
+// Whole shillings from cents, with no "Free" for zero: 25000 -> "KES 250".
+export function kes(cents, currency = "KES") {
+  return `${currency} ${Math.round((cents ?? 0) / 100).toLocaleString("en-KE")}`;
+}
+
 // "500" -> 50000. M-Pesa only takes whole shillings, so decimals are invalid.
 // Returns NaN if it is not a valid amount.
 export function centsFromKes(text) {

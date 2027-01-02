@@ -3,7 +3,7 @@ import { useState } from "react";
 import { enterCompetition, withdrawEntry } from "../../api/club";
 import { ErrorList } from "../../components/Alerts";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
-import { formatDate, formatFee } from "../../utils/format";
+import { formatDate, formatFee, kes } from "../../utils/format";
 import PayEntry from "./PayEntry";
 
 export default function ClubEntries({ club, openCompetitions, canEnter, onChanged }) {
@@ -49,6 +49,12 @@ export default function ClubEntries({ club, openCompetitions, canEnter, onChange
                     {formatDate(entry.competition.starts_on)} | Entry:{" "}
                     {formatFee(entry.competition.entry_fee_cents, entry.competition.currency)}
                   </span>
+                  {entry.fee?.allow_instalments && entry.payment_status !== "paid" && (
+                    <span className="muted block">
+                      Instalments allowed. Balance {kes(entry.fee.balance_cents)} due by{" "}
+                      {formatDate(entry.fee.balance_due_on)}.
+                    </span>
+                  )}
                 </div>
                 <div className="entry-actions">
                   <span
@@ -64,9 +70,12 @@ export default function ClubEntries({ club, openCompetitions, canEnter, onChange
                         ? "Fee paid"
                         : entry.payment_status === "pending"
                         ? "Awaiting payment"
+                        : entry.payment_status === "part_paid"
+                        ? `Part paid: ${kes(entry.fee?.paid_cents)} of ${kes(entry.fee?.fee_cents)}`
                         : "Fee unpaid"}
                     </span>
                   )}
+                  {entry.fee?.overdue && <span className="chip bad">Overdue</span>}
                   {canEnter && entry.can_withdraw && (
                     <button
                       className="btn small secondary"
@@ -106,6 +115,12 @@ export default function ClubEntries({ club, openCompetitions, canEnter, onChange
                     Entry fee: {formatFee(c.entry_fee_cents, c.currency)}
                     {c.entry_fee_cents > 0 && " (paid by M-Pesa from your entries list)"}
                   </span>
+                  {c.allow_instalments && (
+                    <span className="muted block">
+                      Pay in instalments: at least {c.min_deposit_percent}% first, the rest by{" "}
+                      {formatDate(c.balance_due_on)}.
+                    </span>
+                  )}
                 </div>
                 {canEnter && (
                   <button

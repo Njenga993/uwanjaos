@@ -16,6 +16,7 @@ from django.db.models import Q
 
 from .event_views import load_fixture
 from .events import squad_for
+from payments.services import balance_cents, is_overdue
 from .lineups import FORMATIONS, MAX_BENCH, STARTERS, check_lineup, formations_body, public_body, save_lineup
 from .models import Fixture, Lineup
 
@@ -75,6 +76,9 @@ class TeamLineupsView(APIView):
             {
                 "team_id": team.id,
                 "competition": {"id": team.competition_id, "name": team.competition.name},
+                "lineups_locked_for_fee": bool(team.competition.lock_lineups_when_overdue and is_overdue(team)),
+                "fee_balance_kes": balance_cents(team) // 100,
+                "fee_due_on": team.competition.balance_due_on,
                 "fixtures": [_fixture_line(f, team, lineups.get(f.id)) for f in fixtures],
             }
         )
@@ -118,6 +122,12 @@ class TeamLineupView(APIView):
             return error("Your entry has to be approved before you can pick a lineup.")
         if fixture.status == Fixture.Status.PLAYED:
             return error("This match has been played, so its lineup is closed.", status.HTTP_409_CONFLICT)
+        if team.competition.lock_lineups_when_overdue and is_overdue(team):
+            return error(
+                f"The entry fee balance of KES {balance_cents(team) // 100} was due on "
+                f"{team.competition.balance_due_on:%d %b %Y}. Pay it to save lineups.",
+                status.HTTP_409_CONFLICT,
+            )
         problem, clean = check_lineup(request.data, team, fixture)
         if problem:
             return error(problem)

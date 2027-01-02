@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { checkEntryPayment, getEntryPayment, payEntry, simulatePayment } from "../../api/club";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
+import { formatDate } from "../../utils/format";
 
 // The server answers some failures on purpose (M-Pesa not set up, Safaricom not
 // answering) with a 5xx and a plain message. Show that message; only a reply
@@ -9,13 +10,15 @@ import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
 const failureText = (err) => err?.response?.data?.detail || NETWORK_MESSAGE;
 
 // Pay a competition's entry fee by M-Pesa. Sends an STK push to the phone
-// and polls until Safaricom reports the result.
+// and polls until Safaricom reports the result. When the competition allows
+// instalments the club picks how much to pay now (at least the minimum shown).
 export default function PayEntry({ clubId, entry, onPaid }) {
   const [info, setInfo] = useState(null);
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
   const [note, setNote] = useState(null);
+  const [amount, setAmount] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -34,6 +37,14 @@ export default function PayEntry({ clubId, entry, onPaid }) {
   }, [load]);
 
   const status = info?.payment_status ?? entry.payment_status;
+
+  // A prompt that has been answered (paid, or part paid) changes the totals on the page around us.
+  const before = useRef(status);
+  useEffect(() => {
+    if (before.current === "pending" && status !== "pending") onPaid?.();
+    before.current = status;
+  }, [status, onPaid]);
+
   useEffect(() => {
     if (status !== "pending") return undefined;
     const timer = setInterval(load, 3000);
@@ -80,10 +91,22 @@ export default function PayEntry({ clubId, entry, onPaid }) {
 
   async function send(e) {
     e.preventDefault();
-    setBusy(true);
     setProblem(null);
+    let shillings;
+    if (instalments) {
+      shillings = Number(amountText);
+      if (!Number.isInteger(shillings) || shillings < minPay || shillings > balance) {
+        setProblem(
+          minPay === balance
+            ? `Pay the balance of KES ${balance}.`
+            : `Enter a whole number of shillings from ${minPay} to ${balance}.`
+        );
+        return;
+      }
+    }
+    setBusy(true);
     try {
-      const res = await payEntry(clubId, entry.id, phone);
+      const res = await payEntry(clubId, entry.id, phone, shillings);
       if (res.status === 201) setInfo(res.data);
       else setProblem(errorMessages(res).join(" "));
     } catch (err) {
@@ -104,12 +127,18 @@ export default function PayEntry({ clubId, entry, onPaid }) {
 
   if (status === "free") return null;
   const last = info?.payments?.[0];
+  const instalments = Boolean(info?.allow_instalments);
+  const balance = info?.balance_kes ?? 0;
+  const minPay = info?.min_payment_kes ?? balance;
+  const amountText = amount === "" ? String(balance) : amount;
+  const due = info?.balance_due_on;
 
   if (status === "paid") {
-    const paid = info?.payments.find((p) => p.status === "paid");
+    const receipts = (info?.payments ?? []).filter((p) => p.status === "paid" && p.receipt).map((p) => p.receipt);
     return (
       <p className="hint">
-        Entry fee paid{paid?.receipt ? ` (M-Pesa receipt ${paid.receipt})` : ""}.
+        Entry fee paid in full
+        {receipts.length ? ` (M-Pesa ${receipts.length > 1 ? "receipts" : "receipt"} ${receipts.reverse().join(", ")})` : ""}.
       </p>
     );
   }
@@ -120,7 +149,7 @@ export default function PayEntry({ clubId, entry, onPaid }) {
         <>
           <p className="hint">
             A payment prompt was sent to {last?.phone}. Enter your M-Pesa PIN on the phone to pay KES{" "}
-            {info?.fee_kes}. This page updates by itself.
+            {last?.amount_kes}. This page updates by itself.
           </p>
           <button className="btn small secondary" type="button" disabled={busy} onClick={() => check(true)}>
             {busy ? "Checking..." : "Check payment status"}
@@ -139,8 +168,47 @@ export default function PayEntry({ clubId, entry, onPaid }) {
         </>
       ) : (
         <form onSubmit={send} className="pay-form">
-          {last && last.status !== "pending" && (
+          {instalments && (
+            <div className="pay-summary">
+              <p>
+                Paid <strong>KES {info?.paid_kes ?? 0}</strong> of KES {info?.fee_kes}. Balance{" "}
+                <strong>KES {balance}</strong>
+                {due ? `, due by ${formatDate(due)}` : ""}.
+              </p>
+              {info?.overdue && (
+                <p className="field-error" role="alert">
+                  The balance was due on {formatDate(due)}. Please pay it as soon as you can.
+                </p>
+              )}
+            </div>
+          )}
+          {last && (last.status === "failed" || last.status === "cancelled") && (
             <p className="field-error">Last attempt: {last.status_label}. {last.message}</p>
+          )}
+          {instalments && minPay < balance && (
+            <div className="pay-amount">
+              <label>
+                Amount to pay now (KES)
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={minPay}
+                  max={balance}
+                  step="1"
+                  value={amountText}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                />
+              </label>
+              <span className="button-row">
+                <button type="button" className="btn small secondary" onClick={() => setAmount(String(minPay))}>
+                  Pay the minimum (KES {minPay})
+                </button>
+                <button type="button" className="btn small secondary" onClick={() => setAmount(String(balance))}>
+                  Pay the full balance (KES {balance})
+                </button>
+              </span>
+            </div>
           )}
           <label>
             M-Pesa number
@@ -154,7 +222,7 @@ export default function PayEntry({ clubId, entry, onPaid }) {
             />
           </label>
           <button className="btn small" type="submit" disabled={busy}>
-            {busy ? "Sending..." : `Pay KES ${info?.fee_kes ?? ""} by M-Pesa`}
+            {busy ? "Sending..." : `Pay KES ${instalments ? amountText : info?.balance_kes ?? info?.fee_kes ?? ""} by M-Pesa`}
           </button>
         </form>
       )}

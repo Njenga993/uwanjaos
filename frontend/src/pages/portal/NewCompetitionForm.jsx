@@ -5,6 +5,8 @@ import { ErrorList } from "../../components/Alerts";
 import Field from "../../components/Field";
 import { centsFromKes } from "../../utils/format";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
+import InstalmentFields from "./InstalmentFields";
+import { instalmentsBody, NO_INSTALMENTS } from "./instalments";
 
 export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
   const [options, setOptions] = useState(null); // { seasons, allow_no_season }
@@ -16,6 +18,7 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
   const [startsOn, setStartsOn] = useState("");
   const [fee, setFee] = useState("0");
   const [entriesOpen, setEntriesOpen] = useState(false);
+  const [instalments, setInstalments] = useState(NO_INSTALMENTS);
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
 
@@ -45,10 +48,17 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
       return;
     }
 
+    const extra = instalmentsBody(instalments, cents);
+    if (extra.error) {
+      setErrors([extra.error]);
+      return;
+    }
+
     setBusy(true);
     setErrors([]);
     try {
       const res = await createCompetition(slug, {
+        ...extra.body,
         name: name.trim(),
         format: format,
         season: season ? Number(season) : null,
@@ -135,6 +145,10 @@ export default function NewCompetitionForm({ slug, onCreated, onCancel }) {
         onChange={(e) => setFee(e.target.value)}
         hint="Whole shillings. 0 means free. The fee is locked once clubs have entered."
       />
+
+      {centsFromKes(fee) > 0 && (
+        <InstalmentFields value={instalments} onChange={setInstalments} feeCents={centsFromKes(fee)} />
+      )}
 
       <label className="check">
         <input

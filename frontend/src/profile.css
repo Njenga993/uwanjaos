@@ -22,3 +22,11 @@ a.side-user:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px;
 .profile-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .profile-page form .btn { margin-top: 6px; }
 .profile-page .notice { margin-top: 12px; }
+
+/* Paying the entry fee in instalments */
+.instalment-fields { margin: 18px 0 14px; padding: 14px 16px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.instalment-fields legend { padding: 0 6px; font-weight: 700; font-size: 0.9rem; }
+.pay-summary p { margin: 0 0 6px; font-size: 0.92rem; }
+.pay-amount { display: grid; gap: 8px; margin: 8px 0; }
+.pay-amount input { max-width: 200px; }
+.pay-amount .button-row { display: flex; gap: 8px; flex-wrap: wrap; }

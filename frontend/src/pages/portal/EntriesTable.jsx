@@ -3,6 +3,7 @@ import { useState } from "react";
 import { reviewTeam } from "../../api/organiser";
 import { ErrorList } from "../../components/Alerts";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
+import { kes } from "../../utils/format";
 
 export default function EntriesTable({ teams, canReview, locked, onChanged }) {
   const [busyId, setBusyId] = useState(null);
@@ -59,9 +60,23 @@ export default function EntriesTable({ teams, canReview, locked, onChanged }) {
                   {t.payment_status === "free" ? (
                     <span className="muted">No fee</span>
                   ) : (
-                    <span className={`chip ${t.payment_status === "paid" ? "good" : "warn"}`}>
-                      {t.payment_status === "paid" ? "Paid" : t.payment_status === "pending" ? "Awaiting payment" : "Unpaid"}
-                    </span>
+                    <>
+                      <span className={`chip ${t.payment_status === "paid" ? "good" : "warn"}`}>
+                        {t.payment_status === "paid"
+                          ? "Paid"
+                          : t.payment_status === "pending"
+                          ? "Awaiting payment"
+                          : t.payment_status === "part_paid"
+                          ? "Part paid"
+                          : "Unpaid"}
+                      </span>
+                      {t.fee?.overdue && <span className="chip bad spaced">Overdue</span>}
+                      {t.fee && t.payment_status !== "paid" && t.fee.paid_cents > 0 && (
+                        <span className="muted block">
+                          {kes(t.fee.paid_cents)} of {kes(t.fee.fee_cents)}, {kes(t.fee.balance_cents)} left
+                        </span>
+                      )}
+                    </>
                   )}
                 </td>
                 {canReview && (

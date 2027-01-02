@@ -5,12 +5,21 @@ import { ErrorList } from "../../components/Alerts";
 import Field from "../../components/Field";
 import { centsFromKes, kesFromCents } from "../../utils/format";
 import { errorMessages, NETWORK_MESSAGE } from "../../utils/errors";
+import InstalmentFields from "./InstalmentFields";
+import { instalmentsBody, instalmentsFrom } from "./instalments";
+
+// The fee as cents, or 0 while the box holds something that is not a number yet.
+const cents_ok = (text) => {
+  const cents = centsFromKes(text);
+  return Number.isNaN(cents) ? 0 : cents;
+};
 
 export default function CompetitionSettings({ competition, hasEntries, onSaved }) {
   const [name, setName] = useState(competition.name);
   const [startsOn, setStartsOn] = useState(competition.starts_on ?? "");
   const [fee, setFee] = useState(kesFromCents(competition.entry_fee_cents));
   const [entriesOpen, setEntriesOpen] = useState(competition.entries_open);
+  const [instalments, setInstalments] = useState(instalmentsFrom(competition));
   const [errors, setErrors] = useState([]);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,6 +32,12 @@ export default function CompetitionSettings({ competition, hasEntries, onSaved }
       return;
     }
 
+    const extra = instalmentsBody(instalments, cents);
+    if (extra.error) {
+      setErrors([extra.error]);
+      return;
+    }
+
     setBusy(true);
     setErrors([]);
     setSaved(false);
@@ -31,6 +46,7 @@ export default function CompetitionSettings({ competition, hasEntries, onSaved }
       name: name.trim(),
       starts_on: startsOn || null,
       entries_open: entriesOpen,
+      ...extra.body,
     };
     // Only send the fee when it changed: it is locked once clubs have entered.
     if (cents !== competition.entry_fee_cents) body.entry_fee_cents = cents;
@@ -76,6 +92,10 @@ export default function CompetitionSettings({ competition, hasEntries, onSaved }
             : "Whole shillings. 0 means free."
         }
       />
+
+      {cents_ok(fee) > 0 && (
+        <InstalmentFields value={instalments} onChange={setInstalments} feeCents={cents_ok(fee)} />
+      )}
 
       <label className="check">
         <input

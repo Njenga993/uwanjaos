@@ -134,6 +134,8 @@ export default function CompetitionManagePage() {
           competition.format_label,
           `Starts ${formatDate(competition.starts_on)}`,
           `Entry: ${formatFee(competition.entry_fee_cents, competition.currency)}`,
+          competition.allow_instalments &&
+            `Instalments: ${competition.min_deposit_percent}% first, balance by ${formatDate(competition.balance_due_on)}`,
         ]}
         actions={
           <Link

@@ -92,6 +92,20 @@ class Competition(OrganisationOwned):
         default=False, help_text="Clubs can enter while this is on and no fixtures exist."
     )
 
+    # Paying the entry fee in instalments. A club pays at least min_deposit_percent
+    # of the fee first, then the rest (in any number of payments) by balance_due_on.
+    allow_instalments = models.BooleanField(default=False)
+    min_deposit_percent = models.PositiveSmallIntegerField(
+        default=50, help_text="Smallest first payment, as a percent of the fee (1 to 99)."
+    )
+    balance_due_on = models.DateField(
+        null=True, blank=True, help_text="The whole fee must be paid by this date."
+    )
+    lock_lineups_when_overdue = models.BooleanField(
+        default=False,
+        help_text="Clubs with an unpaid balance after the due date cannot save lineups.",
+    )
+
     class Meta:
         constraints = [
             models.UniqueConstraint(

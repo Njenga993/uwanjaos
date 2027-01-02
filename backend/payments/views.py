@@ -14,7 +14,7 @@ from clubs.portal_views import error, load_club
 
 from . import config, daraja
 from .models import Payment
-from .services import apply_result, payment_status
+from .services import apply_result, balance_cents, fee_summary, min_payment_cents, payment_status
 
 RETRY_AFTER = timedelta(seconds=60)
 
@@ -34,9 +34,16 @@ def payment_body(payment):
 
 
 def team_payment_body(team):
+    summary = fee_summary(team)
     return {
         "team_id": team.id,
-        "fee_kes": team.competition.entry_fee_cents // 100,
+        "fee_kes": summary["fee_cents"] // 100,
+        "paid_kes": summary["paid_cents"] // 100,
+        "balance_kes": summary["balance_cents"] // 100,
+        "min_payment_kes": -(-summary["min_payment_cents"] // 100),
+        "allow_instalments": summary["allow_instalments"],
+        "balance_due_on": summary["balance_due_on"],
+        "overdue": summary["overdue"],
         "payment_status": payment_status(team),
         "simulated": config.is_simulated(),
         "payments": [payment_body(p) for p in team.payments.all()[:10]],
@@ -55,11 +62,37 @@ class EntryPaymentView(APIView):
     def get(self, request, pk, team_id):
         return Response(team_payment_body(self._team(request, pk, team_id, None)))
 
+    @staticmethod
+    def _amount(team, raw, balance):
+        """How much to ask for: (cents, None) or (None, message). Whole fee unless instalments are on."""
+        if raw in (None, ""):
+            raw = balance // 100  # no amount given: pay what is left
+        try:
+            if isinstance(raw, bool) or (isinstance(raw, float) and not raw.is_integer()):
+                raise ValueError
+            shillings = raw if isinstance(raw, int) else int(str(int(raw) if isinstance(raw, float) else raw).strip())
+        except (TypeError, ValueError):
+            return None, "Enter the amount as a whole number of shillings."
+        cents = shillings * 100
+        if not team.competition.allow_instalments:
+            if cents != balance:
+                return None, f"This competition takes the whole entry fee, KES {balance // 100}, in one payment."
+            return cents, None
+        if cents > balance:
+            return None, f"That is more than the balance of KES {balance // 100}."
+        smallest = min_payment_cents(team)
+        if cents < smallest:
+            first = balance_cents(team) == team.competition.entry_fee_cents
+            what = "deposit" if first else "payment"
+            return None, f"The smallest {what} is KES {-(-smallest // 100)}."
+        return cents, None
+
     def post(self, request, pk, team_id):
         team = self._team(request, pk, team_id, ENTRY_APPLY)
         fee = team.competition.entry_fee_cents
         if fee == 0:
             return error("This competition has no entry fee.")
+        balance = balance_cents(team)
         if team.status == Team.Status.REJECTED:
             return error("This entry was rejected, so there is nothing to pay.")
         current = payment_status(team)
@@ -76,6 +109,10 @@ class EntryPaymentView(APIView):
         if fee % 100:
             return error("The entry fee must be a whole number of shillings to pay with M-Pesa.")
 
+        amount, problem = self._amount(team, request.data.get("amount_kes"), balance)
+        if problem:
+            return error(problem)
+
         missing = config.missing_settings()
         if missing:
             return error("M-Pesa is not set up on this server yet.", status.HTTP_503_SERVICE_UNAVAILABLE)
@@ -85,13 +122,13 @@ class EntryPaymentView(APIView):
         else:
             try:
                 merchant_id, checkout_id = daraja.stk_push(
-                    phone, fee // 100, f"UOS{team.id}", "Entry fee"
+                    phone, amount // 100, f"UOS{team.id}", "Entry fee"
                 )
             except daraja.DarajaError as exc:
                 return error(str(exc), status.HTTP_502_BAD_GATEWAY)
 
         Payment.objects.create(
-            team=team, phone=phone, amount_cents=fee, merchant_request_id=merchant_id,
+            team=team, phone=phone, amount_cents=amount, merchant_request_id=merchant_id,
             checkout_request_id=checkout_id, initiated_by=request.user,
         )
         return Response(team_payment_body(team), status=status.HTTP_201_CREATED)
