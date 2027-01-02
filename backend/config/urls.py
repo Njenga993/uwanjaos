@@ -7,6 +7,7 @@ from .spa import spa_index
 from .seo import robots_txt, sitemap_xml
 
 from accounts.views import MeView, TourSeenView
+from accounts.profile_views import ProfilePhotoView, ProfileView
 from clubs.player_views import (
     CompetitionRegistrationsView,
     PlayerCardView,
@@ -71,6 +72,8 @@ urlpatterns = [
     path("api/csrf/", csrf),
     path("api/me/", MeView.as_view()),
     path("api/me/tours/", TourSeenView.as_view()),
+    path("api/me/profile/", ProfileView.as_view()),
+    path("api/me/photo/", ProfilePhotoView.as_view()),
     path("api/competitions/<int:competition_id>/fixtures/", FixtureListView.as_view()),
     path("api/competitions/<int:competition_id>/standings/", StandingsView.as_view()),
     path("api/competitions/<int:pk>/top-scorers/", TopScorersView.as_view()),

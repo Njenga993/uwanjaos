@@ -29,6 +29,10 @@ class UserManager(BaseUserManager):
         return self._create_user(email, password, **extra_fields)
 
 
+def photo_path(user, filename):
+    return f"avatars/{user.pk}/{filename}"
+
+
 class User(AbstractUser):
     """One global login per person. What they can do comes from Memberships."""
 
@@ -36,6 +40,8 @@ class User(AbstractUser):
     email = models.EmailField("email address", unique=True)
     # Guided tours this person has finished or skipped: {"team": "done", ...}.
     tours_seen = models.JSONField(default=dict, blank=True)
+    # Optional profile picture. Whatever is uploaded is re-encoded (see profile_views.py).
+    photo = models.ImageField(upload_to=photo_path, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

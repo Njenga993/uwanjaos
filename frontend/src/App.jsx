@@ -25,6 +25,7 @@ import MatchDayPage from "./pages/portal/MatchDayPage";
 import OfficialsPage from "./pages/portal/OfficialsPage";
 import OrganiserHome from "./pages/portal/OrganiserHome";
 import PortalHome from "./pages/portal/PortalHome";
+import ProfilePage from "./pages/portal/ProfilePage";
 import RegisterClubPage from "./pages/portal/RegisterClubPage";
 import TeamHome from "./pages/portal/TeamHome";
 import PlayerProfilePage from "./pages/public/PlayerProfilePage";
@@ -88,6 +89,7 @@ export default function App() {
           <Route element={<PortalLayout />}>
             <Route index element={<PortalHome />} />
             <Route path="register-club" element={<RegisterClubPage />} />
+            <Route path="profile" element={<ProfilePage />} />
             <Route path="team/:clubId" element={<RequireWorkspace kind="team" />}>
               <Route index element={<TeamHome />} />
             </Route>

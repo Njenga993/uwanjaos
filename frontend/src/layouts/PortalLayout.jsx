@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import Avatar from "../components/Avatar";
 import Icon from "../components/Icons";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/ThemeToggle";
+import { displayName, fullName } from "../auth/displayName";
 import { useAuth } from "../auth/useAuth";
 import { useOfficialWorkspace } from "../auth/useOfficialWorkspace";
 import { workspacesFor } from "../auth/workspaces";
 import Tour from "../tour/Tour";
 import { hasReplay } from "../tour/steps";
 import "../nav.css";
+import "../profile.css";
 
 // Logged-in shell: a sidebar on desktop, a slide-in drawer on phones.
 export default function PortalLayout() {
@@ -92,10 +95,18 @@ export default function PortalLayout() {
             </button>
           )}
           <ThemeToggle className="in-side side-link" label />
-          <div className="side-user">
-            <span className="avatar">{(user?.email ?? "?").charAt(0)}</span>
-            <span title={user?.email}>{user?.email}</span>
-          </div>
+          <NavLink
+            to="/portal/profile"
+            className={({ isActive }) => `side-user${isActive ? " active" : ""}`}
+            title="Your profile"
+            data-tour="profile"
+          >
+            <Avatar user={user} />
+            <span className="side-user-name">
+              <strong>{displayName(user)}</strong>
+              {fullName(user) && <span>{user?.email}</span>}
+            </span>
+          </NavLink>
           <button type="button" className="side-link" onClick={onLogout}>
             <Icon name="logout" /> Log out
           </button>

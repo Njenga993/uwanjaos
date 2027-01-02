@@ -1,0 +1,24 @@
+/* The signed-in person in the sidebar links to their profile. */
+a.side-user { text-decoration: none; color: inherit; border-radius: var(--radius-sm); margin: 0 4px; padding: 8px; }
+a.side-user:hover { background: var(--brand-soft); }
+a.side-user.active { background: var(--brand-soft); }
+a.side-user:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+.side-user .side-user-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.side-user .side-user-name strong { font-size: 0.86rem; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-user .side-user-name span { font-size: 0.78rem; }
+.avatar { overflow: hidden; }
+.avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Profile page */
+.profile-page { max-width: 680px; }
+.profile-photo { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.profile-photo .avatar { flex: none; }
+.profile-photo-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-width: 0; }
+.profile-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 560px) { .profile-row { grid-template-columns: 1fr; } }
+.profile-email { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.profile-email strong { overflow-wrap: anywhere; }
+.profile-tag { font-size: 0.78rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--green); }
+.profile-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.profile-page form .btn { margin-top: 6px; }
+.profile-page .notice { margin-top: 12px; }

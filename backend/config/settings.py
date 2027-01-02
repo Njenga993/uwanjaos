@@ -257,6 +257,10 @@ ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*']
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'  # cannot log in until verified
 ACCOUNT_EMAIL_SUBJECT_PREFIX = 'UwanjaOS: '  # instead of allauth's '[example.com] '
+# Changing your email: the new address must be confirmed before it replaces the old
+# one, and the password is asked again first (see the Profile page).
+ACCOUNT_CHANGE_EMAIL = True
+ACCOUNT_REAUTHENTICATION_REQUIRED = True
 
 # Fully API-driven: allauth's own HTML pages are switched off.
 HEADLESS_ONLY = True
