@@ -31,9 +31,9 @@ export default function PageHeader({ back, eyebrow, title, badge, meta = [], act
   );
 }
 
-export function Stats({ items }) {
+export function Stats({ items, tour }) {
   return (
-    <div className="stats">
+    <div className="stats" data-tour={tour}>
       {items.map((s) => (
         <div key={s.label} className={`stat-tile ${s.tone ?? ""}`}>
           <span className="stat-label">{s.label}</span>

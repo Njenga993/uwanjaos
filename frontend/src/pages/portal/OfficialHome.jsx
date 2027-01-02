@@ -85,6 +85,7 @@ export default function OfficialHome() {
       />
 
       <Stats
+        tour="official-stats"
         items={[
           { label: "Upcoming matches", value: upcoming.length },
           { label: "You record", value: toRecord, note: "As centre referee or commissioner" },
@@ -96,9 +97,9 @@ export default function OfficialHome() {
         <h2>Upcoming</h2>
       </div>
       {upcoming.length === 0 ? (
-        <div className="empty-inline">You have no upcoming appointments. Appointments are made by the organiser.</div>
+        <div className="empty-inline" data-tour="upcoming">You have no upcoming appointments. Appointments are made by the organiser.</div>
       ) : (
-        <ul className="fixture-list">
+        <ul className="fixture-list" data-tour="upcoming">
           {upcoming.map((m) => (
             <MatchCard key={m.id} match={m} onRecord={setRecording} />
           ))}

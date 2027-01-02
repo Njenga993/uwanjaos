@@ -26,7 +26,7 @@ export default function PortalHome() {
           organisation yet.
         </p>
         <div className="empty-state-actions">
-          <Link className="btn" to="/portal/register-club">
+          <Link className="btn" to="/portal/register-club" data-tour="start-register">
             Register your club
           </Link>
         </div>

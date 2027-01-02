@@ -76,6 +76,7 @@ export default function TeamHome() {
       />
 
       <Stats
+        tour="team-stats"
         items={[
           { label: "Competition entries", value: entries.length },
           { label: "Approved", value: approved, tone: approved > 0 ? "good" : "" },
@@ -95,6 +96,7 @@ export default function TeamHome() {
             key={key}
             type="button"
             role="tab"
+            data-tour={`tab-${key}`}
             aria-selected={tab === key}
             className={`tab ${tab === key ? "active" : ""}`}
             onClick={() => setTab(key)}

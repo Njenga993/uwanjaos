@@ -113,9 +113,22 @@ export function AuthProvider({ children }) {
     setState({ status: "anonymous", user: null });
   }, []);
 
+  // Remember a finished or skipped tour: update what is on screen straight away,
+  // then save it to the account. If saving fails the tour still will not nag in
+  // this browser (storage.js keeps its own note) and is saved on the next try.
+  const markTour = useCallback((tour, outcome) => {
+    setState((current) => {
+      if (!current.user) return current;
+      const user = { ...current.user, tours_seen: { ...current.user.tours_seen, [tour]: outcome } };
+      rememberUser(user);
+      return { ...current, user };
+    });
+    authApi.markTourSeen(tour, outcome).catch(() => {});
+  }, []);
+
   const value = useMemo(
-    () => ({ ...state, refresh, login, signup, logout }),
-    [state, refresh, login, signup, logout]
+    () => ({ ...state, refresh, login, signup, logout, markTour }),
+    [state, refresh, login, signup, logout, markTour]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

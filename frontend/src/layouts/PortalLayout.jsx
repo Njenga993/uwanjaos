@@ -7,6 +7,8 @@ import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../auth/useAuth";
 import { useOfficialWorkspace } from "../auth/useOfficialWorkspace";
 import { workspacesFor } from "../auth/workspaces";
+import Tour from "../tour/Tour";
+import { hasReplay } from "../tour/steps";
 import "../nav.css";
 
 // Logged-in shell: a sidebar on desktop, a slide-in drawer on phones.
@@ -15,6 +17,7 @@ export default function PortalLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [tourRun, setTourRun] = useState(0); // goes up each time "Take the tour" is pressed
   const official = useOfficialWorkspace().workspace;
   const spaces = [...workspacesFor(user), ...(official ? [official] : [])];
 
@@ -35,6 +38,7 @@ export default function PortalLayout() {
 
   return (
     <div className="app">
+      <Tour key={pathname} pathname={pathname} replayKey={tourRun} />
       <div className={`scrim ${open ? "open" : ""}`} onClick={() => setOpen(false)} />
 
       <aside className={`sidebar ${open ? "open" : ""}`} aria-label="Portal navigation">
@@ -51,7 +55,7 @@ export default function PortalLayout() {
         )}
 
         <p className="side-label">{spaces.length === 1 ? "Your workspace" : "Workspaces"}</p>
-        <nav className="side-nav" aria-label="Workspaces">
+        <nav className="side-nav" aria-label="Workspaces" data-tour="workspaces">
           {spaces.map((space) => (
             <NavLink key={space.to} to={space.to} className={link}>
               <Icon name={space.kind === "team" ? "users" : space.kind === "official" ? "flag" : "shield"} />
@@ -65,7 +69,7 @@ export default function PortalLayout() {
         </nav>
 
         <nav className="side-nav" style={{ marginTop: 10 }}>
-          <NavLink to="/portal/register-club" className={link}>
+          <NavLink to="/portal/register-club" className={link} data-tour="register-club">
             <Icon name="plus" /> Register a club
           </NavLink>
         </nav>
@@ -74,6 +78,19 @@ export default function PortalLayout() {
           <Link to="/" className="side-link">
             <Icon name="globe" /> Public site
           </Link>
+          {hasReplay(pathname) && (
+            <button
+              type="button"
+              className="side-link"
+              data-tour="take-tour"
+              onClick={() => {
+                setOpen(false);
+                setTourRun((n) => n + 1);
+              }}
+            >
+              <Icon name="help" /> Take the tour
+            </button>
+          )}
           <ThemeToggle className="in-side side-link" label />
           <div className="side-user">
             <span className="avatar">{(user?.email ?? "?").charAt(0)}</span>
@@ -95,6 +112,7 @@ export default function PortalLayout() {
           <button
             type="button"
             className="icon-btn"
+            data-tour="menu"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}

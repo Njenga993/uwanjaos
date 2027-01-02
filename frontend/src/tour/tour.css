@@ -1,0 +1,41 @@
+/* Guided tour: a dimmed page, a cut-out around the target, and a small card. */
+.tour-root { position: fixed; inset: 0; z-index: 1000; }
+.tour-shield { position: absolute; inset: 0; }
+.tour-dim { position: absolute; inset: 0; background: rgba(8, 20, 15, 0.62); }
+.tour-spot {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgba(8, 20, 15, 0.62);
+  outline: 2px solid var(--clay);
+  pointer-events: none;
+}
+
+.tour-pop {
+  position: absolute;
+  width: min(360px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 18px 20px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), 0 24px 60px rgba(8, 20, 15, 0.3);
+}
+
+.tour-progress { height: 3px; margin: -4px 0 14px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.tour-progress span { display: block; height: 100%; background: var(--clay); }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-progress span { transition: width 0.25s ease; }
+}
+
+.tour-count { margin: 0 0 4px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.tour-title { margin: 0 0 6px; font-size: 1.12rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+.tour-body { margin: 0; font-size: 0.93rem; line-height: 1.55; color: var(--text); }
+
+.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.tour-nav { display: inline-flex; gap: 8px; }
+.tour-skip { padding: 6px 4px; border: 0; background: none; font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tour-skip:hover { color: var(--text); }
+.tour-pop button:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+
+@media print { .tour-root { display: none; } }

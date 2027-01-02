@@ -57,11 +57,11 @@ export default function OrganiserHome() {
         )}
         actions={
           <>
-            <Link className="btn secondary" to={`/portal/org/${orgSlug}/officials`}>
+            <Link className="btn secondary" to={`/portal/org/${orgSlug}/officials`} data-tour="officials">
               Match officials
             </Link>
             {canCreate && !creating && (
-              <button className="btn" onClick={() => setCreating(true)}>
+              <button className="btn" data-tour="new-competition" onClick={() => setCreating(true)}>
                 + New competition
               </button>
             )}
@@ -70,6 +70,7 @@ export default function OrganiserHome() {
       />
 
       <Stats
+        tour="org-stats"
         items={[
           { label: "Competitions", value: competitions.length },
           { label: "Clubs approved", value: approved },
@@ -96,15 +97,15 @@ export default function OrganiserHome() {
       </div>
 
       {competitions.length === 0 ? (
-        <div className="empty-inline">
+        <div className="empty-inline" data-tour="competitions">
           {canCreate
             ? "No competitions yet. Create your first one."
             : "There are no competitions in your area yet."}
         </div>
       ) : (
         <ul className="competition-list">
-          {competitions.map((c) => (
-            <li key={c.id}>
+          {competitions.map((c, i) => (
+            <li key={c.id} data-tour={i === 0 ? "competitions" : undefined}>
               <Link to={`/portal/org/${orgSlug}/competitions/${c.id}`} className="competition-card">
                 <strong>{c.name}</strong>
                 <span className="muted">

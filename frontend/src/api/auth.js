@@ -11,6 +11,9 @@ export const ensureCsrf = () => api.get("/api/csrf/");
 export const getSession = () => api.get(`${BASE}/auth/session`, loose);
 export const getMe = async () => (await api.get("/api/me/")).data;
 
+// Saves that a guided tour was finished or skipped, on the account.
+export const markTourSeen = (tour, outcome) => api.post("/api/me/tours/", { tour, outcome });
+
 export const login = (email, password) =>
   api.post(`${BASE}/auth/login`, { email, password }, loose);
 export const signup = (email, password) =>
