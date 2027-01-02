@@ -34,6 +34,8 @@ class User(AbstractUser):
 
     username = None
     email = models.EmailField("email address", unique=True)
+    # Guided tours this person has finished or skipped: {"team": "done", ...}.
+    tours_seen = models.JSONField(default=dict, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
