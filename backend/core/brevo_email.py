@@ -33,7 +33,10 @@ def _person(address):
 
 class BrevoAPIEmailBackend(BaseEmailBackend):
     def __init__(self, fail_silently=False, api_key="", timeout=15, **kwargs):
-        super().__init__(fail_silently=fail_silently, **kwargs)
+        # Django 6.1's BaseEmailBackend rejects fail_silently (deprecated), so it is
+        # kept here and NOT passed up. alias and the other options still are.
+        super().__init__(**kwargs)
+        self.fail_silently = fail_silently
         self.api_key = api_key
         self.timeout = timeout
 

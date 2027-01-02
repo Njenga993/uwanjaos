@@ -3,7 +3,7 @@ A tiny scheduler for hosts with no built-in cron (such as Shika Deploy).
 
     python manage.py run_scheduler
 
-It runs beside the web server and, once a day at BACKUP_HOUR (default 2, in the
+It runs beside the web server and, once a day during the BACKUP_HOUR hour (default 2, in the
 site's time zone), saves a backup to the media bucket and keeps the newest
 BACKUP_KEEP (default 14). It does nothing without a bucket, because a backup kept
 on the container's own disk disappears at the next deploy.
@@ -20,8 +20,11 @@ from django.utils import timezone
 
 
 def backup_due(now, last_run_date, hour):
-    """True once per day, from `hour` onward, until a backup has run that day."""
-    return now.hour >= hour and last_run_date != now.date()
+    """True once per day, only during the `hour` o'clock hour.
+
+    Not "from that hour onward": that would start a backup the moment the app
+    boots in the evening, which can exhaust a small server's memory."""
+    return now.hour == hour and last_run_date != now.date()
 
 
 class Command(BaseCommand):
